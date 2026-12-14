@@ -29,6 +29,10 @@ of the demo account see no products, so the run signs in as `demo`. To test
 API Key authentication end to end, copy `.env.example` to `.env` and add a key
 of your own test account.
 
+`NETLICENSING_LIVE_WEBHOOK=1 npm run test:live` also waits for a real webhook
+of **New License**. It takes minutes, and the payload goes to webhook.site, so
+use test data only.
+
 To run one trigger or action by hand, use
 `npx zapier-platform-cli@19.4.0 invoke`.
 

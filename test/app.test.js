@@ -117,6 +117,11 @@ describe('creates', () => {
         await run(App.creates.create_licensee.operation, { productNumber: 'P1', email: 'a@example.com' });
     });
 
+    it('sends the parent feature under the name the API uses', async () => {
+        expect('license', 'License', { licenseeNumber: 'C1', licenseTemplateNumber: 'T1', parentFeature: 'L1' });
+        await run(App.creates.create_license.operation, { licenseeNumber: 'C1', licenseTemplateNumber: 'T1', parentfeature: 'L1' });
+    });
+
     it('create_license', async () => {
         expect('license', 'License', {
             licenseeNumber: 'C1', licenseTemplateNumber: 'T1', active: 'true', startDate: 'now',
@@ -143,6 +148,13 @@ describe('errors', () => {
     it('lets Zapier retry on 429', async () => {
         api().post(`${BASE}/product`).reply(429, '', { 'retry-after': '5' });
         await assert.rejects(create(), { name: 'ThrottledError' });
+    });
+
+    it('points to the plan when a plan limit is reached', async () => {
+        api().post(`${BASE}/product`).reply(402, failure('PaymentRequiredException', "Feature 'NOTIFICATIONS' quota exceeded."));
+        await assert.rejects(create(), /plan does not allow this.*quota exceeded/);
+        api().post(`${BASE}/product`).reply(402, '');
+        await assert.rejects(create(), /plan does not allow this/);
     });
 });
 
@@ -197,11 +209,20 @@ describe('failures', () => {
 });
 
 describe('limits', () => {
-    it('stops a trigger after 100 pages', async () => {
-        const calls = api().get(`${BASE}/product`).query(true).times(100)
-            .reply(200, page([item('Product', { number: 'A' })], 0, 1000));
-        assert.equal((await run(App.triggers.new_product.operation)).length, 100);
-        assert.ok(calls.isDone());
+    it('refuses a list too long to read, rather than miss entries', async () => {
+        api().get(`${BASE}/product`).query(true).reply(200, page([item('Product', { number: 'A' })], 0, 101));
+        await assert.rejects(run(App.triggers.new_product.operation), /more than 10000 entries/);
+        api().get(`${BASE}/licensee`).query(true).reply(200, page([], 0, 101));
+        await assert.rejects(run(App.searches.find_licensee.operation, { email: 'a@example.com' }), /Licensee Number/);
+    });
+
+    it('reads 100 pages, a few at a time', async () => {
+        for (let index = 0; index < 100; index += 1) {
+            api().get(`${BASE}/product`).query({ filter: `page=${index};items=100` })
+                .reply(200, page([item('Product', { number: `P${index}` })], index, 100));
+        }
+        const results = await run(App.triggers.new_product.operation);
+        assert.deepEqual(results.map((r) => r.id), Array.from({ length: 100 }, (unused, index) => `P${index}`));
     });
 });
 
@@ -378,5 +399,34 @@ describe('validation lifetime', () => {
         api().post(`${BASE}/licensee/C1/validate`).reply(200, { ...page([]), ttl: '2026-12-15T10:00:00.000Z' });
         const result = await run(App.creates.validate_licensee.operation, { number: 'C1' });
         assert.equal(result.ttl, '2026-12-15T10:00:00.000Z');
+    });
+});
+
+describe('dry run', () => {
+    const validate = (inputData) => run(App.creates.validate_licensee.operation, { number: 'C1', ...inputData });
+
+    it('is sent only when asked for', async () => {
+        let body;
+        api().post(`${BASE}/licensee/C1/validate`, (b) => { body = form(b); return true; }).times(2).reply(200, page([]));
+        await validate({ dryRun: true });
+        assert.equal(body.dryRun, 'true');
+        await validate({ dryRun: false });
+        assert.equal(body.dryRun, undefined);
+    });
+});
+
+describe('license fields', () => {
+    it('returns the price and terms of a license', async () => {
+        const fields = {
+            number: 'L1', price: '10.00', hidden: 'false', startDate: '2026-12-13T17:36:24.223Z', timeVolume: '30', productModuleNumber: 'M1',
+        };
+        api().get(`${BASE}/license`).query(true).reply(200, page([item('License', fields)]));
+        const [license] = await run(App.triggers.license.operation);
+        assert.deepEqual(
+            [license.price, license.hidden, license.startDate, license.timeVolume, license.productModuleNumber],
+            [10, false, fields.startDate, 30, 'M1'],
+        );
+        const keys = App.triggers.license_created.operation.outputFields.map((field) => field.key);
+        for (const key of Object.keys(fields)) assert.ok(keys.includes(key), key);
     });
 });
