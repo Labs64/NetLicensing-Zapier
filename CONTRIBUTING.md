@@ -2,7 +2,7 @@
 
 ## Develop
 
-Requires Node.js 22.
+Requires Node.js 22.20 or newer.
 
 ```sh
 npm ci
@@ -24,8 +24,8 @@ How the code is organised and what must not change is in [AGENTS.md](AGENTS.md).
 
 1. Set the version in `package.json` (stay within the major version, or users
    cannot be migrated) and update `CHANGELOG.md`. Merge to `master`.
-2. Upload: run the **Zapier - Push version** workflow, or `npm run zapier:push`.
-   This changes nothing for users.
+2. Upload: run the **Zapier - Push version** workflow on `master`. This changes
+   nothing for users.
 3. Test the new version in a private Zap with a real account: connect, then run
    each trigger, search and action.
 4. Migrate yourself first, then promote:

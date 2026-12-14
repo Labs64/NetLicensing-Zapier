@@ -1,6 +1,6 @@
 const { describe, it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
-const nock = require('nock');
+const { default: nock } = require('nock');
 const zapier = require('zapier-platform-core');
 const App = require('../index');
 

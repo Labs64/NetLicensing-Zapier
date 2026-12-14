@@ -1,15 +1,43 @@
 {
-  "name": "netlicensing",
+  "name": "netlicensing-zapier",
   "version": "0.10.0",
-  "description": "NetLicensing / Zapier integration",
-  "repository": "github:Labs64/NetLicensing-Zapier",
+  "description": "Official Zapier integration for Labs64 NetLicensing: automate software licensing by creating products, customers and licenses from your Zaps, without code.",
+  "keywords": [
+    "zapier",
+    "zapier-integration",
+    "zapier-app",
+    "netlicensing",
+    "labs64",
+    "software-licensing",
+    "license-management",
+    "licensing-as-a-service",
+    "software-monetization",
+    "subscription",
+    "workflow-automation",
+    "no-code"
+  ],
   "homepage": "https://netlicensing.io",
-  "author": "Labs64 NetLicensing <netlicensing@labs64.com>",
+  "bugs": {
+    "url": "https://github.com/Labs64/NetLicensing-Zapier/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Labs64/NetLicensing-Zapier.git"
+  },
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Labs64 GmbH",
+    "email": "netlicensing@labs64.com",
+    "url": "https://www.labs64.com"
+  },
   "contributors": [
     "Yushkevich Andrei <andrew.yushkevich@labs64.de>"
   ],
-  "license": "Apache-2.0",
+  "private": true,
   "main": "index.js",
+  "engines": {
+    "node": ">=22.20"
+  },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
     "lint": "eslint .",
@@ -18,9 +46,6 @@
     "check": "npm run lint && npm test && npm run validate",
     "zapier:build": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform build",
     "zapier:push": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform push"
-  },
-  "engines": {
-    "node": ">=22"
   },
   "dependencies": {
     "axios": "^1.20.0",
@@ -32,6 +57,5 @@
     "eslint": "^10.9.1",
     "globals": "^17.0.0",
     "nock": "^15.0.7"
-  },
-  "private": true
+  }
 }
