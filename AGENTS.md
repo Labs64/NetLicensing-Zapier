@@ -62,19 +62,89 @@ README, field labels and help, commits, PRs and changelog:
 
 ## Sources of truth
 
-Read the live page before relying on it.
+Read the live page before relying on it: these change, and memory of them goes
+stale. Each Zapier page also exists as Markdown (add `.md`), and
+<https://docs.zapier.com/llms.txt> lists them all.
 
 | For | Source |
 | --- | --- |
-| Zapier CLI and schema | <https://docs.zapier.com/integrations/build-cli/overview> |
-| Changing keys and versions | <https://docs.zapier.com/integrations/manage/change-keys> |
-| Publishing requirements | <https://docs.zapier.com/platform/publish/integration-publishing-requirements> |
-| NetLicensing operations | <https://netlicensing.io/wiki/restful-api> |
-| Paths, parameters, fields | <https://netlicensing.io/NetLicensing-API/v2.x/netlicensing.yaml> |
-| Client library | <https://github.com/Labs64/NetLicensingClient-javascript> |
+| CLI and app schema | [CLI overview](https://docs.zapier.com/integrations/build-cli/overview) |
+| Webhook triggers | [Hook triggers](https://docs.zapier.com/integrations/build/cli-hook-trigger) |
+| How polling tells records apart | [Deduplication](https://docs.zapier.com/integrations/build/deduplication) |
+| Automated checks | [Integration checks](https://docs.zapier.com/platform/publish/integration-checks-reference) |
+| Publishing | [Publishing requirements](https://docs.zapier.com/platform/publish/integration-publishing-requirements) |
+| Wording and design | [Build guidelines](https://docs.zapier.com/integrations/publish/integration-build-guidelines) |
+| Listing and logo | [Branding guidelines](https://docs.zapier.com/integrations/publish/branding-guidelines) |
+| Keys and versions | [Change keys](https://docs.zapier.com/integrations/manage/change-keys), [Versions](https://docs.zapier.com/integrations/manage/versions), [Promote](https://docs.zapier.com/integrations/manage/promote) |
+| Platform changes | [Platform news](https://docs.zapier.com/platform/news), [zapier-platform releases](https://github.com/zapier/zapier-platform/releases) |
+| Operations and behaviour | [REST API wiki](https://netlicensing.io/wiki/restful-api) |
+| Paths, parameters, fields | [OpenAPI spec](https://netlicensing.io/NetLicensing-API/v2.x/netlicensing.yaml) |
+| Response structure and types | [Context schema 2.1 (XSD)](https://go.netlicensing.io/schema/context/netlicensing-context-2.1.xsd), written for XML; the client uses JSON |
+| Webhook events and payloads | [Notifications](https://netlicensing.io/wiki/notifications) |
+| API Key roles | [Security](https://netlicensing.io/wiki/security) |
+| Client library | [NetLicensingClient-javascript](https://github.com/Labs64/NetLicensingClient-javascript) |
 
 The related [n8n node](https://github.com/Labs64/n8n-nodes-netlicensing) is the
 reference for NetLicensing behaviour and wording.
+
+If the NetLicensing sources disagree with each other or with the service, check
+against the demo account and report the difference; do not guess.
+
+## Zapier standards
+
+Every change keeps these true. The linked pages win over this summary.
+
+- `npm run validate` shows no errors and no publishing tasks. The one accepted
+  warning is D003: the connection label must not show the API Key.
+- Keys, labels and fields of released versions stay (see Rules).
+- Labels are in Title Case. Trigger descriptions start with "Triggers when",
+  search descriptions with "Finds", and all end with a period.
+- A search that finds nothing returns an empty list.
+- Every visible operation has a sample and output fields that cover it, and a
+  required entity number has a dropdown.
+- A webhook trigger also lists records, in the shape the webhook gives.
+- A new version is tested with one successful Zap run of every visible trigger,
+  search and action before it is promoted (CONTRIBUTING.md).
+
+`test/standards.test.js` checks what code can show; add a test there for a new
+rule.
+
+## Staying up to date
+
+Before a release, and whenever asked to review the integration:
+
+1. Compare the OpenAPI spec and the wiki with the operations, input and output
+   fields and samples: new, changed or removed paths, parameters, values and
+   numeric or boolean fields.
+2. Re-read the Zapier checks, publishing requirements and platform news for new
+   requirements and dates.
+3. Check `npm outdated`, and the pinned `zapier-platform-cli` version in
+   `package.json`, which must match `zapier-platform-core`.
+4. Report the gaps with their source. Fix only what was asked.
+
+## Adding or changing an operation
+
+1. Look up the request in the REST API wiki and the OpenAPI spec.
+2. Write a failing test in `test/app.test.js`.
+3. Add or change the file in `triggers/`, `searches/` or `creates/`, and register
+   a new one in `index.js`.
+4. Extend `test/live/demo.js`, then update the tables in `README.md` and the test
+   table in CONTRIBUTING.md.
+
+## Known traps
+
+Seen on the demo account or in the client, December 2026.
+
+- Add only what the sources of truth document.
+- A missing entity answers 400 with `NotFoundException`, not 404.
+- The API returns every value as a string. The client turns text such as "007" or
+  "false" into numbers and booleans, so records take the raw text (`toRecord`).
+- An empty `active` is stored as `false`: never send one.
+- Lists are sorted by number unless asked otherwise, so a new entity can be on
+  any page. A page holds at most 100.
+- `filter=email=...` on licensees is ignored.
+- No `LICENSEE_CREATED` call arrived for licensees created through the API.
+- `LICENSE_CREATED` does not name the license if its template has no price.
 
 ## Ask a human first
 
