@@ -40,7 +40,7 @@
   },
   "scripts": {
     "pretest": "node -e \"const [a, b] = process.versions.node.split('.').map(Number); if (a < 22 || (a === 22 && b < 20)) { console.error('Node.js 22.20 or newer is required, this is ' + process.version + '. See .nvmrc.'); process.exit(1); }\"",
-    "test": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=95 \"test/*.test.js\"",
+    "test": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100 \"test/*.test.js\"",
     "lint": "eslint .",
     "validate": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform validate",
     "test:live": "node --env-file-if-exists=.env --test test/live/demo.js",

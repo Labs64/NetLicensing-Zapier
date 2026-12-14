@@ -24,6 +24,7 @@ requests or responses changed. More detail is in `.claude/skills/`.
 | `authentication.js` | API Key authentication |
 | `triggers/`, `searches/`, `creates/` | One Zapier definition per file; search-or-creates are in `index.js` |
 | `test/app.test.js` | Unit tests, HTTP mocked with nock |
+| `test/standards.test.js` | Zapier's integration checks, as far as code shows them |
 | `test/live/demo.js` | The app against the real service |
 
 ## Rules
@@ -39,7 +40,11 @@ requests or responses changed. More detail is in `.claude/skills/`.
 - `zapier-platform-cli` is not a dependency (its tree has audit findings); the
   npm scripts run a pinned version with `npx`.
 - New behaviour and bug fixes start with a failing test. `npm test` fails below
-  100% of the lines and functions or 95% of the branches.
+  100% of the lines, functions and branches.
+- Release notes live only in GitHub releases. `CHANGELOG.md` holds a link per
+  version, which `promote` needs.
+- Errors a user can cause are `z.errors.Error`. Records hold every output field
+  (`toRecord`), so that they cover the sample.
 - The client puts numbers into the URL path and only applies `encodeURI`: check
   them for `/`, `?`, `#` and dot segments first, and do not encode them again.
 

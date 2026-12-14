@@ -4,10 +4,10 @@ const { sample, outputFields } = require('../lib/licensee');
 const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService }, context) => {
     const { number } = bundle.inputData;
     const email = bundle.inputData.email?.trim().toLowerCase();
-    if (number) return findByNumber(LicenseeService, context, number);
+    if (number) return findByNumber(LicenseeService, context, outputFields, number);
     if (!email) throw new z.errors.Error('Enter a Licensee Number or an Email.', 'MissingInput', 400);
     // The API ignores a filter by email, so read the list and compare here.
-    const licensees = await listAll(LicenseeService, context);
+    const licensees = await listAll(LicenseeService, context, outputFields);
     return licensees.filter((licensee) => licensee.email?.toLowerCase() === email);
 });
 

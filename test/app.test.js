@@ -37,7 +37,7 @@ afterEach(() => {
 describe('keys stored in users\' Zaps', () => {
     it('keeps the keys of the published version', () => {
         assert.deepEqual(Object.keys(App.triggers), [
-            'new_product', 'new_licensee', 'licensee_created', 'license_created', 'license_template',
+            'new_product', 'new_licensee', 'licensee_created', 'license_created', 'license_template', 'license',
         ]);
         assert.deepEqual(Object.keys(App.searches), ['find_product', 'find_licensee']);
         assert.deepEqual(Object.keys(App.searchOrCreates), ['find_product', 'find_licensee']);
@@ -352,5 +352,31 @@ describe('license lifecycle', () => {
             .reply(200, page([]));
         const result = await run(App.creates.validate_licensee.operation, { number: 'C1', productNumber: 'P1' });
         assert.deepEqual([result.anyValid, result.allValid], [false, false]);
+    });
+});
+
+describe('errors a user can cause', () => {
+    it('are Zapier errors, not plain ones', async () => {
+        await assert.rejects(run(App.searches.find_product.operation, { number: 'a/b' }), { name: 'AppError' });
+        await assert.rejects(run(App.searches.find_product.operation, {}), { name: 'AppError', message: /Enter a number/ });
+    });
+});
+
+describe('dropdown lists', () => {
+    for (const [key, path] of [['license', 'license'], ['license_template', 'licensetemplate']]) {
+        it(`${key} loads the page Zapier asks for`, async () => {
+            api().get(`${BASE}/${path}`).query({ filter: 'page=2;items=100' }).reply(200, page([]));
+            const { operation } = App.triggers[key];
+            assert.equal(operation.canPaginate, true);
+            assert.deepEqual(await appTester(operation.perform, { authData, meta: { page: 2 } }), []);
+        });
+    }
+});
+
+describe('validation lifetime', () => {
+    it('is returned as ISO 8601 (D023)', async () => {
+        api().post(`${BASE}/licensee/C1/validate`).reply(200, { ...page([]), ttl: '2026-12-15T10:00:00.000Z' });
+        const result = await run(App.creates.validate_licensee.operation, { number: 'C1' });
+        assert.equal(result.ttl, '2026-12-15T10:00:00.000Z');
     });
 });

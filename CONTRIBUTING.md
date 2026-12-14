@@ -11,7 +11,7 @@ npm test             # unit tests with coverage, no network
 
 | Command | Runs | Needs |
 |---|---|---|
-| `npm test` | unit tests and coverage limits | nothing |
+| `npm test` | unit tests, Zapier's rules (`test/standards.test.js`) and full coverage | nothing |
 | `npm run lint` | ESLint | nothing |
 | `npm run validate` | Zapier's checks | network |
 | `npm run check` | the three above | network |
@@ -36,27 +36,64 @@ How the code is organised and what must not change is in [AGENTS.md](AGENTS.md).
 
 ## Release
 
-1. Set the version in `package.json` (stay within the major version, or users
-   cannot be migrated). Merge to `master`.
-2. Upload: run the **Zapier - Release** workflow on `master`. This changes
-   nothing for users. The workflow also creates the tag and a GitHub
-   pre-release for a new version.
-3. Test the new version in a private Zap with a real account: connect, then run
-   each trigger, search and action. For **New Licensee** and **New License**,
-   turn the Zap on, create one in the Console and check that the Zap ran: only
-   this shows that NetLicensing reaches Zapier.
+### Versions
+
+| Change | Version |
+|---|---|
+| fix | patch: `0.10.1` |
+| new trigger, action, optional field | minor: `0.11.0` |
+| removed or renamed key, new required field | hide the old one and add a new key; otherwise a new major |
+
+Zapier migrates users only within one major version, and versions are pushed in
+order.
+
+### Steps
+
+1. Set the version in `package.json` and add its heading and release link to
+   `CHANGELOG.md`. Without them `promote` stops. Merge to `master`.
+2. Run the **Zapier - Release** workflow on `master`. It uploads the version and
+   creates the tag and a GitHub pre-release. Nothing changes for users. Edit the
+   release notes into **New**, **Fixed** and **Behaviour change**: they are the
+   only copy.
+3. Test in Zapier with a real account. Keep the Zaps on and their runs: Zapier
+   looks for one successful run of every visible trigger, search and action.
+
+   | Kind | Test |
+   |---|---|
+   | Triggers | New Licensee, New License, New Product |
+   | Searches | Find Product, Find Licensee, each also as Find or Create |
+   | Actions | Create Product, Create Licensee, Create License, Validate Licensee, Activate or Deactivate Licensee, Activate or Deactivate License |
+
+   For **New Licensee** and **New License**, create one in the Console and check
+   that the Zap ran: only this shows that NetLicensing reaches Zapier.
 4. Migrate yourself first, then promote:
 
    ```sh
-   npx zapier-platform-cli migrate 0.9.4 0.10.0 --user=you@example.com
-   npx zapier-platform-cli promote 0.10.0
+   npx zapier-platform-cli@19.4.0 migrate 0.9.4 0.10.0 --user=you@example.com
+   npx zapier-platform-cli@19.4.0 promote 0.10.0
+   gh release edit 0.10.0 --prerelease=false --latest
    ```
 
-   Then edit the notes of the GitHub release into **New**, **Fixed** and
-   **Behaviour change**, and clear **pre-release**.
-
 5. Move the others in steps (`migrate 0.9.4 0.10.0 10`, then `100`), and check
-   `npx zapier-platform-cli logs` in between.
+   `npx zapier-platform-cli@19.4.0 logs --type=http` in between.
+
+To withdraw a version, promote the previous one. To retire a version, use
+`deprecate` with a date at least three weeks ahead: Zapier e-mails its users.
+
+### Listing on Zapier
+
+These are settings on the [developer platform](https://developer.zapier.com),
+not code. Check them against the
+[publishing requirements](https://docs.zapier.com/platform/publish/integration-publishing-requirements).
+
+- Description, in the form "NetLicensing is a ...", without links or the word
+  Zapier: "NetLicensing is a licensing service for software vendors to sell,
+  manage and validate licenses."
+- Square PNG logo of at least 256 px, category, and homepage
+  `https://netlicensing.io`.
+- An admin of the integration with an e-mail address of the company.
+- For reviews: a test account registered with `integration-testing@zapier.com`
+  that does not expire and has no trial limits.
 
 ### Set up once
 
