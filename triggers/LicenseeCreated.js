@@ -5,5 +5,5 @@ module.exports = {
     key: 'licensee_created',
     noun: 'Licensee',
     display: { label: 'New Licensee', description: 'Triggers when a new licensee is created.' },
-    operation: { ...webhook({ event: 'LICENSEE_CREATED', type: 'Licensee' }), sample, outputFields },
+    operation: { ...webhook({ event: 'LICENSEE_CREATED', type: 'Licensee', outputFields }), sample, outputFields },
 };

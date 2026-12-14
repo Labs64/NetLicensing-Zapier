@@ -9,17 +9,17 @@ const properties = [
     {
         key: 'active', label: 'Active', type: 'boolean', default: 'true',
     },
-    { key: 'email', label: 'Email', type: 'string' },
-    { key: 'fullName', label: 'Full Name', type: 'string' },
-    { key: 'companyName', label: 'Company Name', type: 'string' },
-    { key: 'address1', label: 'Address', type: 'string' },
-    { key: 'zip', label: 'ZIP', type: 'string' },
-    { key: 'country', label: 'Country', type: 'string' },
+    { key: 'email', group: 'contact', label: 'Email', type: 'string' },
+    { key: 'fullName', group: 'contact', label: 'Full Name', type: 'string' },
+    { key: 'companyName', group: 'contact', label: 'Company Name', type: 'string' },
+    { key: 'address1', group: 'contact', label: 'Address', type: 'string' },
+    { key: 'zip', group: 'contact', label: 'ZIP', type: 'string' },
+    { key: 'country', group: 'contact', label: 'Country', type: 'string' },
 ];
 
 const perform = (z, bundle) => call(z, bundle, async ({ Licensee, LicenseeService }, context) => {
     const licensee = Licensee(pick(bundle.inputData, properties));
-    return toRecord(await LicenseeService.create(context, bundle.inputData.productNumber, licensee));
+    return toRecord(await LicenseeService.create(context, bundle.inputData.productNumber, licensee), outputFields);
 });
 
 module.exports = {
@@ -27,6 +27,7 @@ module.exports = {
     noun: 'Licensee',
     display: { label: 'Create Licensee', description: 'Creates a new licensee (your customer) for a product.' },
     operation: {
+        inputFieldGroups: [{ key: 'contact', label: 'Contact Details' }],
         inputFields: [
             {
                 key: 'productNumber', label: 'Product Number', type: 'string', required: true, dynamic: 'new_product.number.name',

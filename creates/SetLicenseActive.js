@@ -5,7 +5,7 @@ const perform = (z, bundle) => call(z, bundle, async ({ License, LicenseService 
     const { number, active } = bundle.inputData;
     assertSafeNumber(number);
     const change = License({ active });
-    return toRecord(await LicenseService.update(context, number, null, change));
+    return toRecord(await LicenseService.update(context, number, null, change), outputFields);
 });
 
 module.exports = {
@@ -15,7 +15,7 @@ module.exports = {
     operation: {
         inputFields: [
             {
-                key: 'number', label: 'License Number', type: 'string', required: true,
+                key: 'number', label: 'License Number', type: 'string', required: true, dynamic: 'license.number.name',
             },
             {
                 key: 'active', label: 'Active', type: 'boolean', required: true, helpText: 'No deactivates the license.',

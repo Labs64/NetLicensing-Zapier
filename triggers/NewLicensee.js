@@ -1,7 +1,7 @@
 const { call, listAll } = require('../lib/netlicensing');
 const { sample, outputFields } = require('../lib/licensee');
 
-const perform = (z, bundle) => call(z, bundle, ({ LicenseeService }, context) => listAll(LicenseeService, context));
+const perform = (z, bundle) => call(z, bundle, ({ LicenseeService }, context) => listAll(LicenseeService, context, outputFields));
 
 module.exports = {
     key: 'new_licensee',

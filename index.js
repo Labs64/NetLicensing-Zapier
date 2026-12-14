@@ -7,6 +7,7 @@ const newLicensee = require('./triggers/NewLicensee');
 const licenseeCreated = require('./triggers/LicenseeCreated');
 const licenseCreated = require('./triggers/LicenseCreated');
 const licenseTemplate = require('./triggers/LicenseTemplate');
+const license = require('./triggers/License');
 const findProduct = require('./searches/FindProduct');
 const findLicensee = require('./searches/FindLicensee');
 const createProduct = require('./creates/CreateProduct');
@@ -36,7 +37,7 @@ module.exports = {
     // Pass input on as the user entered it; lib/netlicensing.js drops empty fields.
     flags: { cleanInputData: false },
     authentication,
-    triggers: byKey(newProduct, newLicensee, licenseeCreated, licenseCreated, licenseTemplate),
+    triggers: byKey(newProduct, newLicensee, licenseeCreated, licenseCreated, licenseTemplate, license),
     searches: byKey(findProduct, findLicensee),
     creates: byKey(
         createProduct,

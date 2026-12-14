@@ -1,7 +1,7 @@
 const { call, listAll } = require('../lib/netlicensing');
 const { sample, outputFields } = require('../lib/product');
 
-const perform = (z, bundle) => call(z, bundle, ({ ProductService }, context) => listAll(ProductService, context));
+const perform = (z, bundle) => call(z, bundle, ({ ProductService }, context) => listAll(ProductService, context, outputFields));
 
 module.exports = {
     key: 'new_product',

@@ -2,7 +2,7 @@ const { call, findByNumber } = require('../lib/netlicensing');
 const { sample, outputFields } = require('../lib/product');
 
 const perform = (z, bundle) => call(z, bundle, ({ ProductService }, context) => (
-    findByNumber(ProductService, context, bundle.inputData.number)
+    findByNumber(ProductService, context, outputFields, bundle.inputData.number)
 ));
 
 module.exports = {

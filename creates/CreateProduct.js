@@ -20,7 +20,7 @@ const inputFields = [
 ];
 
 const perform = (z, bundle) => call(z, bundle, async ({ Product, ProductService }, context) => (
-    toRecord(await ProductService.create(context, Product(pick(bundle.inputData, inputFields))))
+    toRecord(await ProductService.create(context, Product(pick(bundle.inputData, inputFields))), outputFields)
 ));
 
 module.exports = {

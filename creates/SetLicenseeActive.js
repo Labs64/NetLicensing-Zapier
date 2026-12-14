@@ -5,7 +5,7 @@ const perform = (z, bundle) => call(z, bundle, async ({ Licensee, LicenseeServic
     const { number, active } = bundle.inputData;
     assertSafeNumber(number);
     const change = Licensee({ active });
-    return toRecord(await LicenseeService.update(context, number, change));
+    return toRecord(await LicenseeService.update(context, number, change), outputFields);
 });
 
 module.exports = {
