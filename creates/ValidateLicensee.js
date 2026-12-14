@@ -5,6 +5,7 @@ const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService, Validat
     assertSafeNumber(number);
     const parameters = ValidationParameters();
     if (productNumber) parameters.setProductNumber(productNumber);
+    if (bundle.inputData.dryRun) parameters.setDryRun(true);
 
     const result = await LicenseeService.validate(context, number, parameters);
     const modules = JSON.parse(JSON.stringify(Object.values(result.getValidators())));
@@ -29,6 +30,9 @@ module.exports = {
             },
             {
                 key: 'productNumber', label: 'Product Number', type: 'string', dynamic: 'new_product.number.name', helpText: 'Lets NetLicensing create an unknown licensee for this product, if the product allows it.',
+            },
+            {
+                key: 'dryRun', label: 'Dry Run', type: 'boolean', helpText: 'Checks without saving anything: no trial starts, and no session or quota is used.',
             },
         ],
         perform,

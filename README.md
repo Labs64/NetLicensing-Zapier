@@ -48,7 +48,9 @@ Zapier asks for a NetLicensing **API Key**. Create one in the [NetLicensing Cons
 
 For **New Licensee** and **New License**, turning a Zap on registers a [notification](https://netlicensing.io/wiki/notifications) in your NetLicensing account, and turning it off removes it. The API Key needs a role that may manage notifications.
 
-NetLicensing has no event for new products. Each check of **New Product** reads the whole list, 100 entries per API call and up to 10,000 entries, and every call counts towards your plan's [monthly API calls](https://netlicensing.io/wiki/faq-api-rate-limit).
+NetLicensing has no event for new products. Each check of **New Product** reads the whole list, 100 entries per API call and up to 10,000 entries, and every call counts towards your plan's [monthly API calls](https://netlicensing.io/wiki/faq-api-rate-limit). With more than 10,000 products it stops with an error.
+
+NetLicensing calls Zapier for **New Licensee** and **New License**. Each event then costs one API call: the entity is read from NetLicensing rather than taken from the message. For a license whose template has no price, NetLicensing's message does not name the license, and **New License** reports an error.
 
 ## Searches
 
@@ -57,7 +59,7 @@ NetLicensing has no event for new products. Each check of **New Product** reads 
 | Find Product | a product by its number | yes |
 | Find Licensee | a licensee by its number or email | yes |
 
-A search by email reads your whole licensee list, one API call per 100. If you know the number, use it.
+A search by email reads your whole licensee list, one API call per 100. If you know the number, use it. With more than 10,000 licensees the search by email stops with an error.
 
 ## Actions
 
@@ -66,7 +68,7 @@ A search by email reads your whole licensee list, one API call per 100. If you k
 | Create Product | Name | Version, Number, Active, Licensee Auto-Create, Description, Licensing Info |
 | Create Licensee | Product Number | Name, Number, Active, Email, Full Name, Company Name, Address, ZIP, Country |
 | Create License | Licensee Number, License Template Number, Active | Number, Name, Price, Currency, Parent Feature, Time Volume, Time Volume Period, Start Date, Quantity, Used Quantity |
-| Validate Licensee | Licensee Number | Product Number |
+| Validate Licensee | Licensee Number | Product Number, Dry Run |
 | Activate or Deactivate Licensee | Licensee Number, Active | |
 | Activate or Deactivate License | License Number, Active | |
 
@@ -76,6 +78,8 @@ To make **Create License** safe to repeat, set **Number** to an ID from your sou
 
 **Validate Licensee** returns each product module with its result. It works for licensing models that need no extra input; a deactivated licensee is reported as an error.
 
+A validation can change data: depending on the licensing model it starts a trial, takes a floating session or uses up quota. Turn on **Dry Run** to check without saving anything.
+
 ## Errors
 
 | Message | What to do |
@@ -83,6 +87,7 @@ To make **Create License** safe to repeat, set **Number** to an ID from your sou
 | NetLicensing rejected the API Key | reconnect the account with a valid key |
 | Check that the role of your API Key allows this operation | use a key with a higher role |
 | NetLicensing received too many requests | nothing: Zapier retries |
+| Your NetLicensing plan does not allow this | a plan limit is reached, for example the number of notifications: free a slot in the Console or upgrade the plan |
 
 Other messages come from NetLicensing unchanged.
 

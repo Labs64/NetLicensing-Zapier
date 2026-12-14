@@ -6,6 +6,7 @@
 // your own to run everything with real API Key authentication.
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { setTimeout: delay } = require('node:timers/promises');
 const zapier = require('zapier-platform-core');
 const App = require('../../index');
 
@@ -114,6 +115,44 @@ describe(`live account, run ${run}`, () => {
             assert.ok(data.number);
         } finally {
             await appTester(operation.performUnsubscribe, { authData, subscribeData: data });
+        }
+    });
+
+    // Opt-in: it takes minutes, and the payload goes to webhook.site, a public
+    // service, so use the demo account or an account with test data only.
+    const webhooks = process.env.NETLICENSING_LIVE_WEBHOOK ? false : 'set NETLICENSING_LIVE_WEBHOOK=1';
+
+    it('receives a webhook from NetLicensing', { skip: webhooks, timeout: 600000 }, async (t) => {
+        const site = 'https://webhook.site';
+        // Anonymous callers get few requests a minute, so wait when told to.
+        const ask = async (path, method = 'GET') => {
+            for (;;) {
+                const response = await fetch(`${site}${path}`, { method, headers: { Accept: 'application/json' } });
+                if (response.status !== 429) return response;
+                await delay(20000);
+            }
+        };
+        const { uuid } = await (await ask('/token', 'POST')).json();
+        const { operation } = App.triggers.license_created;
+        let data;
+        try {
+            data = await appTester(operation.performSubscribe, { authData, targetUrl: `${site}/${uuid}` });
+            await perform(App.creates.create_license.operation, {
+                number: id('W'), name: 'Webhook', licenseeNumber: id('C'), licenseTemplateNumber: id('T'), active: true,
+            });
+            let request;
+            for (let attempt = 0; !request && attempt < 9; attempt += 1) {
+                await delay(45000);
+                const { data: requests } = await (await ask(`/token/${uuid}/requests`)).json();
+                request = requests.find((entry) => entry.content?.includes('LICENSE_CREATED'));
+            }
+            assert.ok(request, 'NetLicensing did not call the webhook in time');
+            t.diagnostic(`payload: ${request.content.slice(0, 600)}`);
+            const [received] = await appTester(operation.perform, { authData, rawRequest: { content: request.content } });
+            assert.equal(received.id, id('W'));
+        } finally {
+            if (data) await appTester(operation.performUnsubscribe, { authData, subscribeData: data });
+            await ask(`/token/${uuid}`, 'DELETE');
         }
     });
 

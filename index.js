@@ -34,7 +34,9 @@ const findOrCreate = (search, create) => ({
 module.exports = {
     version,
     platformVersion,
-    // Pass input on as the user entered it; lib/netlicensing.js drops empty fields.
+    // Off, as Zapier recommends: input is passed on as the user entered it, and
+    // `pick` in lib/netlicensing.js is then the only thing that keeps blank
+    // fields out of requests.
     flags: { cleanInputData: false },
     authentication,
     triggers: byKey(newProduct, newLicensee, licenseeCreated, licenseCreated, licenseTemplate, license),

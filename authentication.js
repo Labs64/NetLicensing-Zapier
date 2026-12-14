@@ -9,6 +9,8 @@ const test = (z, bundle) => call(z, bundle, async ({ ProductService }, context) 
 module.exports = {
     type: 'custom',
     test,
+    // Zapier asks for a variable here (D003), but the only data to show is the
+    // API Key, which must not appear in the label.
     connectionLabel: 'NetLicensing API Key',
     fields: [
         {

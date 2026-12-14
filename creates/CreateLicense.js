@@ -29,7 +29,9 @@ const properties = [
 
 const perform = (z, bundle) => call(z, bundle, async ({ License, LicenseService }, context) => {
     const { licenseeNumber, licenseTemplateNumber } = bundle.inputData;
-    const license = License(pick(bundle.inputData, properties));
+    // The field key is stored in users' Zaps; the API calls it `parentFeature`.
+    const { parentfeature: parentFeature, ...chosen } = pick(bundle.inputData, properties);
+    const license = License(parentFeature ? { ...chosen, parentFeature } : chosen);
     return toRecord(await LicenseService.create(context, licenseeNumber, licenseTemplateNumber, null, license), outputFields);
 });
 

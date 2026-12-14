@@ -24,3 +24,7 @@ description: Use when a question needs real NetLicensing API behaviour - how to 
   403 for `/utility/*`, `/licensee` and product creation, `ADMIN` included.
 - API Keys created on the demo account see no products in lists.
 - `filter=email=...` on `/licensee` is ignored and returns every licensee.
+- Webhooks arrive within a minute. `LICENSE_CREATED` holds `entities.License`
+  only if the license template has a price.
+- No `LICENSEE_CREATED` call arrived for licensees created through the API.
+- The account allows 5 notifications (402 beyond that).
