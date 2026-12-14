@@ -31,3 +31,26 @@ jobs:
       - run: npm run zapier:push
         env:
           ZAPIER_DEPLOY_KEY: ${{ secrets.ZAPIER_DEPLOY_KEY }}
+
+  # A separate job, so that the one with write access does not hold the deploy key
+  github-release:
+    needs: push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A pre-release until the version is promoted on Zapier. Uploading the same
+      # version again keeps its release.
+      - name: Create the tag and the GitHub pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "Release $version exists"
+          else
+            gh release create "$version" --target "$GITHUB_SHA" --title "$version" --prerelease --generate-notes
+          fi
