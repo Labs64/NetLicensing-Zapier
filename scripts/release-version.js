@@ -1,0 +1,19 @@
+// Prints the version to release, or says why there is none.
+// Usage: node scripts/release-version.js <current> <patch|minor|x.y.z> [tags]
+const [current, wanted, ...tags] = process.argv.slice(2);
+
+const parse = (version) => version.split('.').map(Number);
+const [major, minor, patch] = parse(current);
+const bumps = { patch: [major, minor, patch + 1], minor: [major, minor + 1, 0] };
+const fail = (message) => {
+    console.error(message);
+    process.exit(1);
+};
+
+const next = bumps[wanted]?.join('.') || wanted;
+if (!/^\d+\.\d+\.\d+$/.test(next)) fail(`Enter patch, minor or a version, not "${wanted}".`);
+// Zapier moves users only within one major version.
+if (parse(next)[0] !== 0) fail(`${next} is not a 0.x version.`);
+if (tags.includes(next)) fail(`${next} is already released.`);
+if (next.localeCompare(current, 'en', { numeric: true }) < 0) fail(`${next} is older than ${current}.`);
+console.log(next);

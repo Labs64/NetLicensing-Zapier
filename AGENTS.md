@@ -26,6 +26,7 @@ requests or responses changed. More detail is in `.claude/skills/`.
 | `test/app.test.js` | Unit tests, HTTP mocked with nock |
 | `test/standards.test.js` | Zapier's integration checks, as far as code shows them |
 | `test/live/demo.js` | The app against the real service |
+| `scripts/release-version.js` | The version the release workflow uses |
 
 ## Rules
 
@@ -41,6 +42,7 @@ requests or responses changed. More detail is in `.claude/skills/`.
   npm scripts run a pinned version with `npx`.
 - New behaviour and bug fixes start with a failing test. `npm test` fails below
   100% of the lines, functions and branches.
+- The release workflow sets the version: do not change it in a pull request.
 - Release notes live only in GitHub releases. `CHANGELOG.md` only links there;
   see CONTRIBUTING.md for what `promote` needs.
 - Errors a user can cause are `z.errors.Error`. Records hold every output field
