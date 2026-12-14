@@ -26,7 +26,7 @@ Connect your licensing to the other tools you use, without writing code. For exa
 3. Connect your account with the API Key.
 4. Choose the event, fill in the fields and test the step.
 
-This page describes version 0.10.1. Until it is released, Zapier offers 0.9.4, which has **New Product**, **New Licensee**, the two searches by number, **Create Product** and **Create Licensee**.
+This page describes version 0.10.1. Until it is released, Zapier offers 0.10.0, which lacks some of it, such as **Dry Run** and the **Product Number** of **Find Licensee**.
 
 ## Connect
 
@@ -44,10 +44,13 @@ Zapier asks for a NetLicensing **API Key**. Create one in the [NetLicensing Cons
 | Trigger | Starts when | How |
 |---|---|---|
 | New Licensee | a licensee (your customer) is created | NetLicensing calls Zapier |
+| New Licensee (Polling) | the same | Zapier checks on a schedule |
 | New License | a license is created | NetLicensing calls Zapier |
 | New Product | a product is created | Zapier checks on a schedule |
 
 For **New Licensee** and **New License**, turning a Zap on registers a [notification](https://netlicensing.io/wiki/notifications) in your NetLicensing account, and turning it off removes it. The API Key needs `ROLE_APIKEY_ADMIN` for this.
+
+NetLicensing did not call for licensees created through its API, including those of **Create Licensee**. Use **New Licensee (Polling)** for them; it reads your licensee list the way **New Product** reads products.
 
 NetLicensing has no event for new products. Each check of **New Product** reads the whole list, 100 entries per API call and up to 10,000 entries, and every call counts towards your plan's [monthly API calls](https://netlicensing.io/wiki/faq-api-rate-limit). With more than 10,000 products it stops with an error.
 

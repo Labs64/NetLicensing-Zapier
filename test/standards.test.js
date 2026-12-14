@@ -106,7 +106,7 @@ describe('results hold every key of the sample', () => {
         it(key, async () => {
             nock('https://go.netlicensing.io').get(/.*/).reply(200, bare(type)).post(/.*/).reply(200, bare(type));
             const { operation } = App[group][key];
-            const result = [await appTester(operation.perform, { authData, inputData: { number: 'N1' }, meta: { page: 0 } })].flat()[0];
+            const result = [await appTester(operation.perform, { authData, inputData: { number: 'N1', active: true }, meta: { page: 0 } })].flat()[0];
             for (const name of Object.keys(operation.sample)) assert.ok(name in result, name);
         });
     }
@@ -145,5 +145,13 @@ describe('help in the editor', () => {
 
     it('says that a validation can change data', () => {
         assert.match(App.creates.validate_licensee.display.description, /Dry Run/);
+    });
+});
+
+// NetLicensing did not call for licensees created through its API.
+describe('a new licensee', () => {
+    it('can also be found by polling', () => {
+        assert.ok(!App.triggers.new_licensee.display.hidden);
+        assert.match(App.triggers.licensee_created.display.description, /Polling/);
     });
 });

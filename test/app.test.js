@@ -312,8 +312,8 @@ describe('webhook triggers', () => {
         assert.equal((await appTester(hook('license_created').performList, { authData })).length, 1);
     });
 
-    it('replace the polling New Licensee in the editor', () => {
-        assert.equal(App.triggers.new_licensee.display.hidden, true);
+    it('are next to the polling New Licensee in the editor', () => {
+        assert.equal(App.triggers.new_licensee.display.hidden, undefined);
     });
 });
 
@@ -473,5 +473,74 @@ describe('dropdown entries', () => {
     it('are what every dropdown shows', () => {
         const fields = [...Object.values(App.creates), ...Object.values(App.searches)].flatMap((entry) => entry.operation.inputFields);
         for (const field of fields.filter((f) => f.dynamic)) assert.match(field.dynamic, /\.number\.label$/, field.key);
+    });
+});
+
+describe('values as NetLicensing holds them', () => {
+    const fields = {
+        number: 'C1', zip: '01067', companyName: '007', fullName: 'false', email: '0', city: '1e3', active: 'true',
+    };
+
+    it('keeps text as text', async () => {
+        api().get(`${BASE}/licensee/C1`).reply(200, page([item('Licensee', fields)]));
+        const [licensee] = await run(App.searches.find_licensee.operation, { number: 'C1' });
+        for (const [key, value] of Object.entries(fields)) assert.strictEqual(licensee[key], key === 'active' ? true : value, key);
+    });
+
+    it('keeps the module number of a validation', async () => {
+        api().post(`${BASE}/licensee/C1/validate`).reply(200, page([
+            item('ProductModuleValidation', { productModuleNumber: '007', productModuleName: '1', valid: 'true' }),
+        ]));
+        const { modules } = await run(App.creates.validate_licensee.operation, { number: 'C1' });
+        assert.deepEqual(modules, [{ productModuleNumber: '007', productModuleName: '1', valid: true }]);
+    });
+
+    it('finds a licensee by email among unusual ones', async () => {
+        api().get(`${BASE}/licensee`).query(true).reply(200, page([
+            item('Licensee', { number: 'C1', email: '0' }), item('Licensee', { number: 'C2', email: ' A@example.com ' }),
+        ]));
+        const found = await run(App.searches.find_licensee.operation, { email: 'a@example.com' });
+        assert.deepEqual(found.map((r) => r.id), ['C2']);
+    });
+
+    it('stores an email without surrounding spaces', async () => {
+        api().post(`${BASE}/licensee`, (body) => form(body).email === 'a@example.com').reply(200, page([item('Licensee', { number: 'C1' })]));
+        await run(App.creates.create_licensee.operation, { productNumber: 'P1', email: ' a@example.com ' });
+    });
+});
+
+describe('Active without a value', () => {
+    for (const key of ['set_licensee_active', 'set_license_active']) {
+        it(`${key} changes nothing`, async () => {
+            for (const active of ['', undefined, 'yes']) {
+                await assert.rejects(run(App.creates[key].operation, { number: 'N1', active }), /Choose Yes or No/);
+            }
+        });
+    }
+});
+
+describe('the client outside an operation', () => {
+    it('is not disturbed by keeping the values', async () => {
+        api().get(`${BASE}/product`).reply(200, page([item('Product', { number: 'P1' })]));
+        const client = await import('netlicensing-client');
+        const context = client.Context();
+        context.setSecurityMode(client.Constants.SecurityMode.APIKEY_IDENTIFICATION);
+        context.setApiKey('test-key');
+        assert.equal((await client.ProductService.list(context)).length, 1);
+    });
+
+    it('nor is an answer without entities or a number', async () => {
+        api().post(`${BASE}/product`).reply(200, { infos: { info: [] }, items: { item: [item('Product', { name: 'x' })] } });
+        const result = await run(App.creates.create_product.operation, { name: 'x', version: '1' });
+        assert.equal(result.name, 'x');
+        api().delete(`${BASE}/notification/N1`).query(true).reply(204, '');
+        assert.deepEqual(await appTester(App.triggers.licensee_created.operation.performUnsubscribe, { authData, subscribeData: { number: 'N1' } }), {});
+    });
+});
+
+describe('a validated module without kept values', () => {
+    it('stays as the client read it', () => {
+        const { asSentModules } = require('../lib/netlicensing');
+        assert.deepEqual(asSentModules([{ productModuleNumber: 7, valid: true }]), [{ productModuleNumber: 7, valid: true }]);
     });
 });

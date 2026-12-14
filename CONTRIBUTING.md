@@ -2,7 +2,7 @@
 
 ## Develop
 
-Requires Node.js 22.20 or newer (`nvm use` picks the version from `.nvmrc`).
+Requires Node.js 22.23.4 or newer (`nvm use` picks the version from `.nvmrc`).
 
 ```sh
 npm ci
@@ -63,7 +63,7 @@ order.
 
    | Kind | Test |
    |---|---|
-   | Triggers | New Licensee, New License, New Product |
+   | Triggers | New Licensee, New Licensee (Polling), New License, New Product |
    | Searches | Find Product, Find Licensee, each also as Find or Create |
    | Actions | Create Product, Create Licensee, Create License, Validate Licensee, Activate or Deactivate Licensee, Activate or Deactivate License |
 
@@ -73,16 +73,16 @@ order.
    has a heading for the version, so add it for this step and do not commit it:
 
    ```sh
-   npx zapier-platform-cli@19.4.0 migrate 0.9.4 0.10.1 --user=you@example.com
+   npx zapier-platform-cli@19.4.0 migrate 0.10.0 0.10.1 --user=you@example.com
    printf '\n## 0.10.1\n\nhttps://github.com/Labs64/NetLicensing-Zapier/releases/tag/0.10.1\n' >> CHANGELOG.md
    npx zapier-platform-cli@19.4.0 promote 0.10.1
    git restore CHANGELOG.md
    gh release edit 0.10.1 --prerelease=false --latest
    ```
 
-   Then remove the note in README's Quickstart that says what 0.9.4 offers.
+   Then remove the note in README's Quickstart that says what Zapier offers until then.
 
-5. Move the others in steps (`migrate 0.9.4 0.10.1 10`, then `100`), and check
+5. Move the others in steps (`migrate 0.10.0 0.10.1 10`, then `100`), and check
    `npx zapier-platform-cli@19.4.0 logs --type=http` in between.
 
 To withdraw a version, promote the previous one. To retire a version, use
