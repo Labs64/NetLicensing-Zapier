@@ -1,13 +1,26 @@
-# Uploads the version in package.json to Zapier. It does not promote the version
-# or move any user: see CONTRIBUTING.md. Start it by hand on master.
+# Uploads a version to Zapier, then commits it, tags it and creates the GitHub
+# pre-release. It does not promote the version or move any user: see
+# CONTRIBUTING.md. Start it by hand on master.
 # Needs the secret ZAPIER_DEPLOY_KEY in the environment "zapier".
 name: Zapier - Release
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'patch, minor or a version such as 0.10.1'
+        required: true
+        default: 'patch'
+      release_notes:
+        description: 'Release notes: New, Fixed, Behaviour change. Blank: generated from the pull requests'
+        required: false
+        type: string
 
 permissions:
   contents: read
+
+concurrency:
+  group: zapier-release
 
 jobs:
   test:
@@ -18,39 +31,72 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: zapier
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      # Inputs reach the scripts through the environment, never as script text
+      VERSION_INPUT: ${{ inputs.version }}
     steps:
       # Pinned by commit: this job holds the deploy key, and a tag can be moved
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
+
+      # Before the upload: a number that was released must not get new code
+      - name: Set the version
+        id: version
+        run: |
+          current=$(node -p "require('./package.json').version")
+          # shellcheck disable=SC2046
+          version=$(node scripts/release-version.js "$current" "$VERSION_INPUT" $(git tag --list))
+          npm version "$version" --no-git-tag-version --allow-same-version
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - run: npm ci --ignore-scripts
       - run: npm run zapier:push
         env:
           ZAPIER_DEPLOY_KEY: ${{ secrets.ZAPIER_DEPLOY_KEY }}
 
-  # A separate job, so that the one with write access does not hold the deploy key
+  # A separate job, so that the one with write access does not hold the deploy key.
+  # It runs only after the upload, so a failed upload leaves no commit or tag.
   github-release:
     needs: push
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.push.outputs.version }}
+      RELEASE_NOTES: ${{ inputs.release_notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          persist-credentials: false
-      # A pre-release until the version is promoted on Zapier. Uploading the same
-      # version again keeps its release.
-      - name: Create the tag and the GitHub pre-release
+          node-version-file: .nvmrc
+
+      - name: Commit, tag and push
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          git config user.name "$ACTOR"
+          git config user.email "$ACTOR@users.noreply.github.com"
+          git add package.json package-lock.json
+          git diff --cached --quiet || git commit -m "Release $VERSION"
+          git tag "$VERSION"
+          git push --atomic origin HEAD:master "$VERSION"
+
+      # A pre-release until the version is promoted on Zapier
+      - name: Create the GitHub pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(node -p "require('./package.json').version")
-          if gh release view "$version" > /dev/null 2>&1; then
-            echo "Release $version exists"
+          if [ -n "$RELEASE_NOTES" ]; then
+            gh release create "$VERSION" --verify-tag --title "$VERSION" --prerelease --notes "$RELEASE_NOTES"
           else
-            gh release create "$version" --target "$GITHUB_SHA" --title "$version" --prerelease --generate-notes
+            gh release create "$VERSION" --verify-tag --title "$VERSION" --prerelease --generate-notes
           fi

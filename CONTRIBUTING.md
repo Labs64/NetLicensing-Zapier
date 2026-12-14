@@ -44,20 +44,29 @@ How the code is organised and what must not change is in [AGENTS.md](AGENTS.md).
 
 | Change | Version |
 |---|---|
-| fix | patch: `0.10.1` |
-| new trigger, action, optional field | minor: `0.11.0` |
-| removed or renamed key, new required field | hide the old one and add a new key; otherwise a new major |
+| fix | `patch` |
+| new trigger, action, optional field | `minor` |
+| removed or renamed key, new required field | hide the old one and add a new key |
 
-Zapier migrates users only within one major version, and versions are pushed in
-order.
+Versions stay on `0.x`: Zapier migrates users only within one major version.
 
 ### Steps
 
-1. Set the version in `package.json` and merge to `master`.
-2. Run the **Zapier - Release** workflow on `master`. It uploads the version and
-   creates the tag and a GitHub pre-release. Nothing changes for users. Edit the
-   release notes into **New**, **Fixed** and **Behaviour change**: they are the
-   only copy.
+1. Merge to `master`. Do not change the version in `package.json`: the workflow
+   does.
+2. Run the **Zapier - Release** workflow on `master` with `patch`, `minor` or a
+   version. It refuses a number that already has a tag, uploads to Zapier, then
+   commits the version, tags it and creates a GitHub pre-release. Nothing changes
+   for users.
+
+   Write the release notes in **New**, **Fixed** and **Behaviour change**: they
+   are the only copy. The form on GitHub takes one line, so for more use:
+
+   ```sh
+   gh workflow run zapier-release.yml -f version=patch -F release_notes=@notes.md
+   ```
+
+   Without notes GitHub generates them from the pull requests: edit them after.
 3. Test in Zapier with a real account. Keep the Zaps on and their runs: Zapier
    looks for one successful run of every visible trigger, search and action.
 
@@ -69,24 +78,41 @@ order.
 
    For **New Licensee** and **New License**, create one in the Console and check
    that the Zap ran: only this shows that NetLicensing reaches Zapier.
-4. Migrate yourself first, then promote. `promote` stops unless `CHANGELOG.md`
-   has a heading for the version, so add it for this step and do not commit it:
+4. Migrate yourself first, then promote. `OLD` is the version users are on.
+   `promote` stops unless `CHANGELOG.md` has a heading for the version, so add it
+   for this step and do not commit it:
 
    ```sh
-   npx zapier-platform-cli@19.4.0 migrate 0.10.0 0.10.1 --user=you@example.com
-   printf '\n## 0.10.1\n\nhttps://github.com/Labs64/NetLicensing-Zapier/releases/tag/0.10.1\n' >> CHANGELOG.md
-   npx zapier-platform-cli@19.4.0 promote 0.10.1
+   git pull
+   VERSION=$(node -p "require('./package.json').version")
+   OLD=$(npx zapier-platform-cli@19.4.0 versions --format=json | jq -r '.[] | select(.State=="promoted").Version')
+   npx zapier-platform-cli@19.4.0 migrate "$OLD" "$VERSION" --user=you@example.com
+   printf '\n## %s\n\nhttps://github.com/Labs64/NetLicensing-Zapier/releases/tag/%s\n' "$VERSION" "$VERSION" >> CHANGELOG.md
+   npx zapier-platform-cli@19.4.0 promote "$VERSION"
    git restore CHANGELOG.md
-   gh release edit 0.10.1 --prerelease=false --latest
+   gh release edit "$VERSION" --prerelease=false --latest
    ```
 
    Then remove the note in README's Quickstart that says what Zapier offers until then.
 
-5. Move the others in steps (`migrate 0.10.0 0.10.1 10`, then `100`), and check
-   `npx zapier-platform-cli@19.4.0 logs --type=http` in between.
+5. Move the others in steps, and check the log in between:
+
+   ```sh
+   npx zapier-platform-cli@19.4.0 migrate "$OLD" "$VERSION" 10
+   npx zapier-platform-cli@19.4.0 logs --type=http
+   npx zapier-platform-cli@19.4.0 migrate "$OLD" "$VERSION" 100
+   ```
 
 To withdraw a version, promote the previous one. To retire a version, use
 `deprecate` with a date at least three weeks ahead: Zapier e-mails its users.
+
+### If the workflow fails
+
+| Failed at | State | Do |
+|---|---|---|
+| tests or upload | nothing is committed or tagged | fix it and run again |
+| commit, tag or push | Zapier has the version, GitHub does not | run again with the same version number, not `patch` |
+| the GitHub pre-release | the tag exists | `gh release create <version> --verify-tag --prerelease --generate-notes` |
 
 ### Listing on Zapier
 
