@@ -1,0 +1,33 @@
+# Uploads the version in package.json to Zapier. It does not promote the version
+# or move any user: see CONTRIBUTING.md. Start it by hand on master.
+# Needs the secret ZAPIER_DEPLOY_KEY in the environment "zapier".
+name: Zapier - Push version
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci-zapier-tests.yml
+
+  push:
+    needs: test
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: zapier
+    steps:
+      # Pinned by commit: this job holds the deploy key, and a tag can be moved
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run zapier:push
+        env:
+          ZAPIER_DEPLOY_KEY: ${{ secrets.ZAPIER_DEPLOY_KEY }}

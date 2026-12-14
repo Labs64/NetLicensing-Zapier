@@ -1,6 +1,6 @@
 {
   "name": "netlicensing",
-  "version": "0.9.5",
+  "version": "0.10.0",
   "description": "NetLicensing / Zapier integration",
   "repository": "github:Labs64/NetLicensing-Zapier",
   "homepage": "https://netlicensing.io",
@@ -11,28 +11,27 @@
   "license": "Apache-2.0",
   "main": "index.js",
   "scripts": {
-    "test": "mocha --recursive",
-    "lint": "eslint index.js"
+    "test": "node --test \"test/*.test.js\"",
+    "lint": "eslint .",
+    "validate": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform validate",
+    "test:live": "node --env-file-if-exists=.env --test test/live/demo.js",
+    "check": "npm run lint && npm test && npm run validate",
+    "zapier:build": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform build",
+    "zapier:push": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform push"
   },
   "engines": {
-    "node": ">=12.18.0",
-    "npm": ">=6.14.4"
+    "node": ">=22"
   },
   "dependencies": {
-    "netlicensing-client": "^1.2.40",
+    "axios": "^1.20.0",
+    "netlicensing-client": "^2.0.7",
     "zapier-platform-core": "19.4.0"
   },
   "devDependencies": {
-    "axios": "^1.20.0",
-    "axios-mock-adapter": "^1.21.2",
+    "@eslint/js": "^10.0.1",
     "eslint": "^10.9.1",
-    "eslint-config-airbnb-base": "^15.0.0",
-    "eslint-plugin-import": "^2.26.0",
-    "eslint-plugin-mocha": "^10.1.0",
-    "guidechimp": "^4.2.4",
-    "lodash": "^4.18.1",
-    "mocha": "^12.0.3",
-    "nock": "^13.2.9",
-    "should": "^13.2.3"
-  }
+    "globals": "^17.0.0",
+    "nock": "^14.0.0"
+  },
+  "private": true
 }

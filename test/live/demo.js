@@ -1,0 +1,92 @@
+// Runs the integration against the public NetLicensing demo account (demo/demo).
+// It creates entities numbered ZAPIER-DEMO-* and deletes them again.
+//
+// API Keys of the demo account may only read products, so the app's requests are
+// signed with demo/demo. Set NETLICENSING_API_KEY to a key of a test account of
+// your own to run everything with real API Key authentication.
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const zapier = require('zapier-platform-core');
+const App = require('../../index');
+
+const appTester = zapier.createAppTester(App);
+const run = Math.random().toString(36).slice(2, 8).toUpperCase();
+const id = (kind) => `ZAPIER-DEMO-${kind}-${run}`;
+
+const apiKey = process.env.NETLICENSING_API_KEY;
+const authData = { apiKey: apiKey || 'replaced-by-demo-login' };
+
+let client;
+let admin;
+const perform = (operation, inputData = {}) => appTester(operation.perform, { authData, inputData });
+
+before(async () => {
+    client = await import('netlicensing-client');
+    admin = client.Context();
+    if (apiKey) {
+        admin.setSecurityMode(client.Constants.SecurityMode.APIKEY_IDENTIFICATION);
+        admin.setApiKey(apiKey);
+        return;
+    }
+    admin.setSecurityMode(client.Constants.SecurityMode.BASIC_AUTHENTICATION);
+    admin.setUsername('demo');
+    admin.setPassword('demo');
+    client.Service.getAxiosInstance().interceptors.request.use((request) => {
+        request.headers.Authorization = `Basic ${Buffer.from('demo:demo').toString('base64')}`;
+        return request;
+    });
+});
+
+// Deleting the product also deletes its modules, templates, licensees and licenses.
+after(() => client.ProductService.delete(admin, id('P'), true));
+
+describe(`live account, run ${run}`, () => {
+    it('authenticates', async () => {
+        assert.deepEqual(await appTester(App.authentication.test, { authData }), { connected: true });
+    });
+
+    it('does not find a product that does not exist yet', async () => {
+        assert.deepEqual(await perform(App.searches.find_product.operation, { number: id('P') }), []);
+    });
+
+    it('creates, finds and lists a product', async () => {
+        const created = await perform(App.creates.create_product.operation, {
+            number: id('P'), name: 'Zapier demo', version: '1.0', active: true,
+        });
+        assert.equal(created.id, id('P'));
+        assert.equal((await perform(App.searches.find_product.operation, { number: id('P') }))[0].active, true);
+        assert.ok((await perform(App.triggers.new_product.operation)).some((r) => r.id === id('P')));
+    });
+
+    it('creates, finds and lists a licensee', async () => {
+        const created = await perform(App.creates.create_licensee.operation, {
+            productNumber: id('P'), number: id('C'), name: 'Demo customer', email: 'demo@example.com',
+        });
+        assert.equal(created.id, id('C'));
+        assert.equal((await perform(App.searches.find_licensee.operation, { number: id('C') }))[0].email, 'demo@example.com');
+        assert.ok((await perform(App.triggers.new_licensee.operation)).some((r) => r.id === id('C')));
+    });
+
+    it('creates a license', async () => {
+        const productModule = client.ProductModule({
+            number: id('M'), name: 'Module', active: true, licensingModel: 'TryAndBuy',
+        });
+        await client.ProductModuleService.create(admin, id('P'), productModule);
+        const template = client.LicenseTemplate({
+            number: id('T'), name: 'Template', active: true, licenseType: 'FEATURE', price: 0, currency: 'EUR',
+        });
+        await client.LicenseTemplateService.create(admin, id('M'), template);
+
+        const license = await perform(App.creates.create_license.operation, {
+            licenseeNumber: id('C'), licenseTemplateNumber: id('T'), number: id('L'), active: true,
+        });
+        assert.equal(license.id, id('L'));
+    });
+
+    it('shows why a duplicate is refused', async () => {
+        await assert.rejects(
+            perform(App.creates.create_product.operation, { number: id('P'), name: 'Again', version: '1.0' }),
+            /already exists/,
+        );
+    });
+});
