@@ -7,7 +7,6 @@ const { join } = require('node:path');
 const { default: nock } = require('nock');
 const zapier = require('zapier-platform-core');
 const App = require('../index');
-const { version } = require('../package.json');
 
 const appTester = zapier.createAppTester(App);
 const authData = { apiKey: 'test-key' };
@@ -127,11 +126,10 @@ describe('results hold every key of the sample', () => {
 });
 
 describe('release', () => {
-    // `zapier-platform promote` stops without this entry. The notes themselves
-    // are in the GitHub release, so the entry only links there.
-    it('CHANGELOG.md links the release notes of the version in package.json', () => {
+    // The notes are in the GitHub releases only. CONTRIBUTING.md adds the
+    // version heading that `zapier-platform promote` needs while promoting.
+    it('CHANGELOG.md links the GitHub releases', () => {
         const changelog = readFileSync(join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
-        const entry = `## ${version}\n\nhttps://github.com/Labs64/NetLicensing-Zapier/releases/tag/${version}\n`;
-        assert.ok(changelog.includes(entry), entry);
+        assert.match(changelog, /https:\/\/github\.com\/Labs64\/NetLicensing-Zapier\/releases/);
     });
 });

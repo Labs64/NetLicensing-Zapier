@@ -41,8 +41,8 @@ requests or responses changed. More detail is in `.claude/skills/`.
   npm scripts run a pinned version with `npx`.
 - New behaviour and bug fixes start with a failing test. `npm test` fails below
   100% of the lines, functions and branches.
-- Release notes live only in GitHub releases. `CHANGELOG.md` holds a link per
-  version, which `promote` needs.
+- Release notes live only in GitHub releases. `CHANGELOG.md` only links there;
+  see CONTRIBUTING.md for what `promote` needs.
 - Errors a user can cause are `z.errors.Error`. Records hold every output field
   (`toRecord`), so that they cover the sample.
 - The client puts numbers into the URL path and only applies `encodeURI`: check

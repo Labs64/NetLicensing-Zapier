@@ -49,8 +49,7 @@ order.
 
 ### Steps
 
-1. Set the version in `package.json` and add its heading and release link to
-   `CHANGELOG.md`. Without them `promote` stops. Merge to `master`.
+1. Set the version in `package.json` and merge to `master`.
 2. Run the **Zapier - Release** workflow on `master`. It uploads the version and
    creates the tag and a GitHub pre-release. Nothing changes for users. Edit the
    release notes into **New**, **Fixed** and **Behaviour change**: they are the
@@ -66,11 +65,14 @@ order.
 
    For **New Licensee** and **New License**, create one in the Console and check
    that the Zap ran: only this shows that NetLicensing reaches Zapier.
-4. Migrate yourself first, then promote:
+4. Migrate yourself first, then promote. `promote` stops unless `CHANGELOG.md`
+   has a heading for the version, so add it for this step and do not commit it:
 
    ```sh
    npx zapier-platform-cli@19.4.0 migrate 0.9.4 0.10.0 --user=you@example.com
+   printf '\n## 0.10.0\n\nhttps://github.com/Labs64/NetLicensing-Zapier/releases/tag/0.10.0\n' >> CHANGELOG.md
    npx zapier-platform-cli@19.4.0 promote 0.10.0
+   git restore CHANGELOG.md
    gh release edit 0.10.0 --prerelease=false --latest
    ```
 
