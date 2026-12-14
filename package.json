@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "netlicensing-client": "^1.2.40",
-    "zapier-platform-core": "19.1.0"
+    "zapier-platform-core": "19.4.0"
   },
   "devDependencies": {
     "axios": "^1.20.0",
