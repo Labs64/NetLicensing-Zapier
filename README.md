@@ -71,12 +71,14 @@ A search by email reads your whole licensee list, one API call per 100. If you k
 |---|---|---|
 | Create Product | Name | Version, Number, Active, Licensee Auto-Create, Description, Licensing Info |
 | Create Licensee | Product Number | Name, Number, Active, Email, Full Name, Company Name, Address, ZIP, Country |
-| Create License | Licensee Number, License Template Number, Active | Number, Name, Price, Currency, Parent Feature, Time Volume, Time Volume Period, Start Date, Quantity, Used Quantity |
+| Create License | Licensee Number, License Template Number, Active | Number, Name, Hidden, Parent Feature, Time Volume, Time Volume Period, Start Date, Quantity, Used Quantity, Max Sessions, Grace Period |
 | Validate Licensee | Licensee Number | Product Number, Dry Run |
 | Activate or Deactivate Licensee | Licensee Number, Active | |
 | Activate or Deactivate License | License Number, Active | |
 
-Which license fields NetLicensing requires depends on the [license template](https://netlicensing.io/wiki/licensing-models).
+Which license fields NetLicensing requires depends on the [license template](https://netlicensing.io/wiki/licensing-models). A license gets its price and currency from the template; the **Price** and **Currency** fields of earlier versions are not used.
+
+A Yes or No field also takes `true`, `false`, `yes`, `no`, `1` or `0` from a previous step. Any other value stops the action, because NetLicensing would store it as No.
 
 To make **Create License** safe to repeat, set **Number** to an ID from your source, such as a payment ID: a second run fails instead of creating another license.
 
@@ -91,6 +93,7 @@ A validation can change data: depending on the licensing model it starts a trial
 | NetLicensing rejected the API Key | reconnect the account with a valid key |
 | Check that the role of your API Key allows this operation | use a key with a higher role |
 | NetLicensing received too many requests | nothing: Zapier retries |
+| Choose Yes or No | map a value such as `true` or `false`, or pick one |
 | Your NetLicensing plan does not allow this | a plan limit is reached, for example the number of notifications: free a slot in the Console or upgrade the plan |
 
 Other messages come from NetLicensing unchanged.

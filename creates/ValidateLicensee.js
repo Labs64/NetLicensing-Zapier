@@ -1,11 +1,17 @@
-const { call, assertSafeNumber, asSentModules } = require('../lib/netlicensing');
+const {
+    call, assertSafeNumber, asSentModules, pick,
+} = require('../lib/netlicensing');
+
+const dryRunField = {
+    key: 'dryRun', label: 'Dry Run', type: 'boolean', helpText: 'Checks without saving anything: no trial starts, and no session or quota is used.',
+};
 
 const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService, ValidationParameters }, context) => {
     const { number, productNumber } = bundle.inputData;
     assertSafeNumber(number);
     const parameters = ValidationParameters();
     if (productNumber) parameters.setProductNumber(productNumber);
-    if (bundle.inputData.dryRun) parameters.setDryRun(true);
+    if (pick(bundle.inputData, [dryRunField]).dryRun === 'true') parameters.setDryRun(true);
 
     const result = await LicenseeService.validate(context, number, parameters);
     const modules = asSentModules(Object.values(result.getValidators()));
@@ -31,9 +37,7 @@ module.exports = {
             {
                 key: 'productNumber', label: 'Product Number', type: 'string', dynamic: 'new_product.number.label', helpText: 'Lets NetLicensing create an unknown licensee for this product, if the product allows it.',
             },
-            {
-                key: 'dryRun', label: 'Dry Run', type: 'boolean', helpText: 'Checks without saving anything: no trial starts, and no session or quota is used.',
-            },
+            dryRunField,
         ],
         perform,
         sample: {

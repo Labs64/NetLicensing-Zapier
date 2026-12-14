@@ -1,13 +1,12 @@
 const {
-    call, toRecord, assertSafeNumber, assertYesOrNo,
+    call, toRecord, assertSafeNumber, toYesOrNo,
 } = require('../lib/netlicensing');
 const { sample, outputFields } = require('../lib/license');
 
 const perform = (z, bundle) => call(z, bundle, async ({ License, LicenseService }, context) => {
     const { number, active } = bundle.inputData;
     assertSafeNumber(number);
-    assertYesOrNo(active, 'Active');
-    const change = License({ active });
+    const change = License({ active: toYesOrNo(active, 'Active') });
     return toRecord(await LicenseService.update(context, number, null, change), outputFields);
 });
 

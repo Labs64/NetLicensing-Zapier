@@ -512,11 +512,63 @@ describe('values as NetLicensing holds them', () => {
 describe('Active without a value', () => {
     for (const key of ['set_licensee_active', 'set_license_active']) {
         it(`${key} changes nothing`, async () => {
-            for (const active of ['', undefined, 'yes']) {
+            for (const active of ['', undefined, 'maybe']) {
                 await assert.rejects(run(App.creates[key].operation, { number: 'N1', active }), /Choose Yes or No/);
             }
         });
     }
+});
+
+describe('Yes and No from a previous step', () => {
+    const sent = (path, type) => {
+        let body;
+        api().post(`${BASE}/${path}`, (b) => { body = form(b); return true; }).reply(200, page([item(type, { number: 'N1' })]));
+        return () => body;
+    };
+
+    it('are sent as NetLicensing reads them, which takes anything but "true" as no', async () => {
+        const body = sent('product', 'Product');
+        await run(App.creates.create_product.operation, { name: 'P', active: ' No ', licenseeAutoCreate: 'YES' });
+        assert.deepEqual(body(), { name: 'P', active: 'false', licenseeAutoCreate: 'true' });
+    });
+
+    it('also count as 1 and 0', async () => {
+        const body = sent('license/N1', 'License');
+        await run(App.creates.set_license_active.operation, { number: 'N1', active: '1' });
+        assert.deepEqual(body(), { active: 'true' });
+    });
+
+    it('refuse anything else, instead of storing it as no', async () => {
+        await assert.rejects(run(App.creates.create_licensee.operation, { productNumber: 'P1', active: 'on hold' }), /Choose Yes or No for Active/);
+    });
+
+    it('turn Dry Run off with "false"', async () => {
+        const body = sent('licensee/C1/validate', 'Licensee');
+        await run(App.creates.validate_licensee.operation, { number: 'C1', dryRun: 'false' });
+        assert.equal(body().dryRun, undefined);
+    });
+});
+
+describe('license terms', () => {
+    it('are sent for floating and grace period licenses', async () => {
+        let body;
+        api().post(`${BASE}/license`, (b) => { body = form(b); return true; }).reply(200, page([item('License', { number: 'L1' })]));
+        await run(App.creates.create_license.operation, {
+            licenseeNumber: 'C1', licenseTemplateNumber: 'T1', maxSessions: 5, hidden: 'true', gracePeriod: false,
+        });
+        assert.deepEqual(body, {
+            licenseeNumber: 'C1', licenseTemplateNumber: 'T1', maxSessions: '5', hidden: 'true', gracePeriod: 'false',
+        });
+    });
+
+    it('leave out price and currency, which NetLicensing takes from the template', async () => {
+        let body;
+        api().post(`${BASE}/license`, (b) => { body = form(b); return true; }).reply(200, page([item('License', { number: 'L1' })]));
+        await run(App.creates.create_license.operation, {
+            licenseeNumber: 'C1', licenseTemplateNumber: 'T1', price: 99, currency: 'USD',
+        });
+        assert.deepEqual(body, { licenseeNumber: 'C1', licenseTemplateNumber: 'T1' });
+    });
 });
 
 describe('the client outside an operation', () => {
