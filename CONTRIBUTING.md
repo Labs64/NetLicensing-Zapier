@@ -39,7 +39,8 @@ How the code is organised and what must not change is in [AGENTS.md](AGENTS.md).
 1. Set the version in `package.json` (stay within the major version, or users
    cannot be migrated). Merge to `master`.
 2. Upload: run the **Zapier - Release** workflow on `master`. This changes
-   nothing for users.
+   nothing for users. The workflow also creates the tag and a GitHub
+   pre-release for a new version.
 3. Test the new version in a private Zap with a real account: connect, then run
    each trigger, search and action. For **New Licensee** and **New License**,
    turn the Zap on, create one in the Console and check that the Zap ran: only
@@ -51,7 +52,8 @@ How the code is organised and what must not change is in [AGENTS.md](AGENTS.md).
    npx zapier-platform-cli promote 0.10.0
    ```
 
-   Describe the changes for users in the notes of a GitHub release.
+   Then edit the notes of the GitHub release into **New**, **Fixed** and
+   **Behaviour change**, and clear **pre-release**.
 
 5. Move the others in steps (`migrate 0.9.4 0.10.0 10`, then `100`), and check
    `npx zapier-platform-cli logs` in between.
