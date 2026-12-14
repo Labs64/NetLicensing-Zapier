@@ -1,4 +1,4 @@
-const { call } = require('../lib/netlicensing');
+const { call } = require('./lib/netlicensing');
 
 const test = (z, bundle) => call(z, bundle, async ({ ProductService }, context) => {
     // Every API Key role may list products.

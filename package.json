@@ -39,7 +39,7 @@
     "node": ">=22.20"
   },
   "scripts": {
-    "test": "node --test \"test/*.test.js\"",
+    "test": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=95 \"test/*.test.js\"",
     "lint": "eslint .",
     "validate": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform validate",
     "test:live": "node --env-file-if-exists=.env --test test/live/demo.js",

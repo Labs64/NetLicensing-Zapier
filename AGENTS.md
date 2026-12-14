@@ -20,7 +20,8 @@ requests or responses changed. More detail is in `.claude/skills/`.
 | `index.js` | App definition |
 | `lib/netlicensing.js` | Client loading, errors, paging. No Zapier definitions |
 | `lib/product.js`, `lib/licensee.js` | Shared sample and output fields |
-| `authentication/`, `triggers/`, `searches/`, `creates/`, `search_or_creates/` | One Zapier definition per file |
+| `authentication.js` | API Key authentication |
+| `triggers/`, `searches/`, `creates/` | One Zapier definition per file; search-or-creates are in `index.js` |
 | `test/app.test.js` | Unit tests, HTTP mocked with nock |
 | `test/live/demo.js` | The app against the real service |
 
@@ -36,7 +37,10 @@ requests or responses changed. More detail is in `.claude/skills/`.
 - Zapier runs Node 22 (`.nvmrc`).
 - `zapier-platform-cli` is not a dependency (its tree has audit findings); the
   npm scripts run a pinned version with `npx`.
-- New behaviour and bug fixes start with a failing test.
+- New behaviour and bug fixes start with a failing test. `npm test` fails below
+  100% of the lines and functions or 95% of the branches.
+- The client puts numbers into the URL path and only applies `encodeURI`: check
+  them for `/`, `?`, `#` and dot segments first, and do not encode them again.
 
 ## Prose
 

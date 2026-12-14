@@ -13,6 +13,7 @@
 ## 0.10.0
 
 * (New) Create License action
+* (Security) A number entered in a search can no longer reach another endpoint of the API
 * (Update) Zapier platform core 19.4.0, netlicensing-client 2.0.7, Node.js 22
 * (Fix) "New Product" and "New Licensee" read every page of results
 * (Fix) "Find Product" and "Find Licensee" return nothing, not an error, for an unknown number, so "Find or Create" works

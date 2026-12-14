@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { default: nock } = require('nock');
 const zapier = require('zapier-platform-core');
 const App = require('../index');
+const { call } = require('../lib/netlicensing');
 
 const appTester = zapier.createAppTester(App);
 const BASE = '/core/v2/rest';
@@ -137,5 +138,90 @@ describe('errors', () => {
     it('lets Zapier retry on 429', async () => {
         api().post(`${BASE}/product`).reply(429, '', { 'retry-after': '5' });
         await assert.rejects(create(), { name: 'ThrottledError' });
+    });
+});
+
+describe('a number from untrusted input', () => {
+    it('cannot reach another endpoint', async () => {
+        for (const number of ['../token/T1', 'A?forceCascade=true', 'A#b', 'a/b', '.', '..']) {
+            // no request is mocked, and network access is off
+            await assert.rejects(run(App.searches.find_licensee.operation, { number }), /cannot be searched/, number);
+        }
+    });
+
+    it('may hold spaces, percent signs and backslashes', async () => {
+        api().get(`${BASE}/licensee/a%20b%252F%5C..`).reply(400, failure('NotFoundException', 'Requested licensee does not exist.'));
+        assert.deepEqual(await run(App.searches.find_licensee.operation, { number: 'a b%2F\\..' }), []);
+    });
+});
+
+describe('failures', () => {
+    const find = () => run(App.searches.find_product.operation, { number: 'P1' });
+
+    it('does not report "not found" for other errors of a search', async () => {
+        api().get(`${BASE}/product/P1`).reply(500, '');
+        await assert.rejects(find(), /status code 500/);
+    });
+
+    it('reports a network error', async () => {
+        api().get(`${BASE}/product/P1`).replyWithError('socket hang up');
+        await assert.rejects(find(), /socket hang up/);
+    });
+
+    it('does not put the API Key into the error', async () => {
+        api().get(`${BASE}/product/P1`).reply(500, '');
+        await assert.rejects(find(), (error) => {
+            const text = `${error.message} ${error.stack}`;
+            return !text.includes('test-key') && !text.includes(Buffer.from('apiKey:test-key').toString('base64'));
+        });
+    });
+
+    it('waits a minute on 429 without Retry-After', async () => {
+        api().get(`${BASE}/product/P1`).reply(429, '');
+        await assert.rejects(find(), /"delay":60/);
+    });
+
+    it('rejects a key that may not connect', async () => {
+        api().get(`${BASE}/product`).query(true).reply(403, '');
+        await assert.rejects(appTester(App.authentication.test, { authData }), /Access denied/);
+    });
+
+    it('passes on errors that are not HTTP errors', async () => {
+        await assert.rejects(call({}, { authData }, () => { throw new RangeError('boom'); }), RangeError);
+    });
+});
+
+describe('limits', () => {
+    it('stops a trigger after 100 pages', async () => {
+        const calls = api().get(`${BASE}/product`).query(true).times(100)
+            .reply(200, page([item('Product', { number: 'A' })], 0, 1000));
+        assert.equal((await run(App.triggers.new_product.operation)).length, 100);
+        assert.ok(calls.isDone());
+    });
+});
+
+describe('definitions', () => {
+    const operations = [App.triggers, App.searches, App.creates].flatMap(Object.values);
+
+    it('give every operation a sample with an id, and label the id', () => {
+        for (const { key, operation } of operations) {
+            assert.ok(operation.sample.id, key);
+            assert.equal(operation.outputFields[0].key, 'id', key);
+        }
+    });
+
+    it('point every find-or-create to an existing search and create', () => {
+        for (const [key, entry] of Object.entries(App.searchOrCreates)) {
+            assert.equal(key, entry.search);
+            assert.ok(App.searches[entry.search]);
+            assert.ok(App.creates[entry.create]);
+        }
+    });
+
+    it('fill every dropdown from an existing trigger', () => {
+        const fields = operations.flatMap(({ operation }) => operation.inputFields || []);
+        for (const { dynamic } of fields.filter((field) => field.dynamic)) {
+            assert.ok(App.triggers[dynamic.split('.')[0]], dynamic);
+        }
     });
 });

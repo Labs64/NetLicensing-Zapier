@@ -19,5 +19,8 @@ description: Use when reviewing a change to the NetLicensing Zapier integration 
 
 ## Security
 
+- `netlicensing-client` leaves `/`, `?`, `#` and dot segments in URL paths
+  (get, update, delete): refuse such numbers before the call.
+
 - The API Key reaches only NetLicensing, through the client's context.
 - Nothing logs credentials or customer data.
