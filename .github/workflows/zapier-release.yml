@@ -1,7 +1,7 @@
 # Uploads the version in package.json to Zapier. It does not promote the version
 # or move any user: see CONTRIBUTING.md. Start it by hand on master.
 # Needs the secret ZAPIER_DEPLOY_KEY in the environment "zapier".
-name: Zapier - Push version
+name: Zapier - Release
 
 on:
   workflow_dispatch:

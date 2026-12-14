@@ -1,4 +1,4 @@
-name: CI - Zapier Tests
+name: Zapier - CI
 
 on:
   push:

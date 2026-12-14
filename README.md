@@ -5,11 +5,8 @@
 Official Zapier integration for [Labs64 NetLicensing](https://netlicensing.io), a Licensing as a Service platform for software vendors.
 
 [![CI](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/ci-zapier-tests.yml/badge.svg?branch=master)](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/ci-zapier-tests.yml)
-[![Zapier](https://img.shields.io/badge/Zapier-NetLicensing-FF4F00?logo=zapier&logoColor=white)](https://zapier.com/apps/netlicensing/integrations)
-[![zapier-platform-core](https://img.shields.io/github/package-json/dependency-version/Labs64/NetLicensing-Zapier/zapier-platform-core)](package.json)
-[![netlicensing-client](https://img.shields.io/github/package-json/dependency-version/Labs64/NetLicensing-Zapier/netlicensing-client)](https://www.npmjs.com/package/netlicensing-client)
-[![Node.js](https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white)](.nvmrc)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Zapier](https://img.shields.io/badge/Zapier-NetLicensing-FF4F00?logo=zapier&logoColor=white)](https://zapier.com/apps/netlicensing/integrations)
 [![Wiki](https://img.shields.io/badge/Documentation-Wiki-AB6543.svg)](https://netlicensing.io/wiki/zapier)
 
 Connect your licensing to the other tools you use, without writing code. For example:
