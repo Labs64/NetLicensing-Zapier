@@ -38,6 +38,16 @@ requests or responses changed. More detail is in `.claude/skills/`.
   npm scripts run a pinned version with `npx`.
 - New behaviour and bug fixes start with a failing test.
 
+## Prose
+
+README, field labels and help, commits, PRs and changelog:
+
+- Clear, plain and short: no marketing, no emoji.
+- Every claim matches the code and the live API.
+- Labels in Title Case; trigger descriptions start with "Triggers when".
+- Commit subjects: imperative, under about 70 characters. The body says what
+  changes for a user and why.
+
 ## Sources of truth
 
 Read the live page before relying on it.

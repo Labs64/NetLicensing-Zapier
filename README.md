@@ -1,15 +1,35 @@
-<img src="https://netlicensing.io/img/netlicensing-stage-twitter.jpg">
+<a href="https://netlicensing.io"><img src="https://netlicensing.io/img/netlicensing-stage-twitter.jpg" alt="Labs64 NetLicensing"></a>
 
-# Labs64 NetLicensing / Zapier Integration
+# NetLicensing Integration for Zapier
 
-[![CI - Zapier Tests](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/ci-zapier-tests.yml/badge.svg)](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/ci-zapier-tests.yml)
+Official Zapier integration for [Labs64 NetLicensing](https://netlicensing.io), a Licensing as a Service platform for software vendors.
 
-[Labs64 NetLicensing](https://netlicensing.io) is a first-class solution in the Licensing as a Service (LaaS) sector. Based on open standards, it provides a cost effective, integrated and scalable platform for software vendors and developers who want to concentrate on their product’s core functionality instead of spending resources on developing an own license management software.
+[![CI](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/ci-zapier-tests.yml/badge.svg?branch=master)](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/ci-zapier-tests.yml)
+[![CodeQL](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/github-code-scanning/codeql/badge.svg?branch=master)](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/github-code-scanning/codeql)
+[![Zapier](https://img.shields.io/badge/Zapier-NetLicensing-FF4F00?logo=zapier&logoColor=white)](https://zapier.com/apps/netlicensing/integrations)
+[![zapier-platform-core](https://img.shields.io/github/package-json/dependency-version/Labs64/NetLicensing-Zapier/zapier-platform-core)](package.json)
+[![netlicensing-client](https://img.shields.io/github/package-json/dependency-version/Labs64/NetLicensing-Zapier/netlicensing-client)](https://www.npmjs.com/package/netlicensing-client)
+[![Node.js](https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white)](.nvmrc)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Wiki](https://img.shields.io/badge/Documentation-Wiki-AB6543.svg)](https://netlicensing.io/wiki/)
 
-## Integrations
+Connect your licensing to the other tools you use, without writing code. For example:
 
-You can use Zapier to do Labs64 NetLicensing Automation.
-Please refer to the NetLicensing triggers, searches and actions available at [Zapier](https://zapier.com/apps/netlicensing).
+| When | Zap |
+|---|---|
+| a customer pays in your shop | **Find or Create Licensee**, then **Create License** |
+| someone signs up through a form | **Create Licensee** |
+| **New Licensee** | add the customer to your CRM or mailing list |
+| **New Product** | tell your team in chat |
+
+## Quickstart
+
+1. Create an API Key in the [NetLicensing Console](https://ui.netlicensing.io/#/settings).
+2. In Zapier, create a Zap and pick **NetLicensing** as a trigger or an action. See [NetLicensing on Zapier](https://zapier.com/apps/netlicensing/integrations).
+3. Connect your account with the API Key.
+4. Choose the event, fill in the fields and test the step.
+
+This page describes version 0.10.0. Until it is released, Zapier offers 0.9.4, which has no **Create License** action.
 
 ## Connect
 
@@ -58,6 +78,12 @@ To make **Create License** safe to repeat, set **Number** to an ID from your sou
 | NetLicensing received too many requests | nothing: Zapier retries |
 
 Other messages come from NetLicensing unchanged.
+
+## Related
+
+- [NetLicensing node for n8n](https://github.com/Labs64/n8n-nodes-netlicensing)
+- [NetLicensing Client for JavaScript](https://github.com/Labs64/NetLicensingClient-javascript)
+- [REST API reference](https://netlicensing.io/wiki/restful-api)
 
 ## Contributing
 
