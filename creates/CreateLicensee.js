@@ -19,7 +19,8 @@ const properties = [
 ];
 
 const perform = (z, bundle) => call(z, bundle, async ({ Licensee, LicenseeService }, context) => {
-    const licensee = Licensee(pick(bundle.inputData, properties));
+    const input = pick(bundle.inputData, properties);
+    const licensee = Licensee(input.email ? { ...input, email: input.email.trim() } : input);
     return toRecord(await LicenseeService.create(context, bundle.inputData.productNumber, licensee), outputFields);
 });
 

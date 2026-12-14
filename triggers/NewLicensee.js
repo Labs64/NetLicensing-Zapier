@@ -8,9 +8,9 @@ const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService }, conte
 module.exports = {
     key: 'new_licensee',
     noun: 'Licensee',
-    // Replaced in the editor by the webhook trigger licensee_created. It stays for
-    // Zaps that use it and fills the Licensee Number dropdown.
-    display: { label: 'New Licensee (Polling)', description: 'Triggers when a new licensee is created.', hidden: true },
+    // NetLicensing did not call licensee_created for licensees created through
+    // its API, so this stays visible. It also fills the Licensee Number dropdown.
+    display: { label: 'New Licensee (Polling)', description: 'Triggers when a new licensee is created, by checking on a schedule.' },
     operation: {
         perform,
         sample: { ...sample, label: `${sample.name} (${sample.number})` },

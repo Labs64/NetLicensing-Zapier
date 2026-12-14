@@ -1,4 +1,4 @@
-const { call, assertSafeNumber } = require('../lib/netlicensing');
+const { call, assertSafeNumber, asSentModules } = require('../lib/netlicensing');
 
 const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService, ValidationParameters }, context) => {
     const { number, productNumber } = bundle.inputData;
@@ -8,7 +8,7 @@ const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService, Validat
     if (bundle.inputData.dryRun) parameters.setDryRun(true);
 
     const result = await LicenseeService.validate(context, number, parameters);
-    const modules = JSON.parse(JSON.stringify(Object.values(result.getValidators())));
+    const modules = asSentModules(Object.values(result.getValidators()));
     return {
         id: number,
         licenseeNumber: number,
