@@ -69,14 +69,14 @@ order.
    has a heading for the version, so add it for this step and do not commit it:
 
    ```sh
-   npx zapier-platform-cli@19.4.0 migrate 0.9.4 0.10.0 --user=you@example.com
-   printf '\n## 0.10.0\n\nhttps://github.com/Labs64/NetLicensing-Zapier/releases/tag/0.10.0\n' >> CHANGELOG.md
-   npx zapier-platform-cli@19.4.0 promote 0.10.0
+   npx zapier-platform-cli@19.4.0 migrate 0.9.4 0.10.1 --user=you@example.com
+   printf '\n## 0.10.1\n\nhttps://github.com/Labs64/NetLicensing-Zapier/releases/tag/0.10.1\n' >> CHANGELOG.md
+   npx zapier-platform-cli@19.4.0 promote 0.10.1
    git restore CHANGELOG.md
-   gh release edit 0.10.0 --prerelease=false --latest
+   gh release edit 0.10.1 --prerelease=false --latest
    ```
 
-5. Move the others in steps (`migrate 0.9.4 0.10.0 10`, then `100`), and check
+5. Move the others in steps (`migrate 0.9.4 0.10.1 10`, then `100`), and check
    `npx zapier-platform-cli@19.4.0 logs --type=http` in between.
 
 To withdraw a version, promote the previous one. To retire a version, use
