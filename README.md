@@ -37,6 +37,7 @@ Zapier asks for a NetLicensing **API Key**. Create one in the [NetLicensing Cons
 | `ROLE_APIKEY_ANALYTICS` | reading: searches and the New Product trigger |
 | `ROLE_APIKEY_OPERATION` | also creating licensees and licenses |
 | `ROLE_APIKEY_MAINTENANCE` | also creating products |
+| `ROLE_APIKEY_ADMIN` | also the New Licensee and New License triggers |
 
 ## Triggers
 
@@ -46,7 +47,7 @@ Zapier asks for a NetLicensing **API Key**. Create one in the [NetLicensing Cons
 | New License | a license is created | NetLicensing calls Zapier |
 | New Product | a product is created | Zapier checks on a schedule |
 
-For **New Licensee** and **New License**, turning a Zap on registers a [notification](https://netlicensing.io/wiki/notifications) in your NetLicensing account, and turning it off removes it. The API Key needs a role that may manage notifications.
+For **New Licensee** and **New License**, turning a Zap on registers a [notification](https://netlicensing.io/wiki/notifications) in your NetLicensing account, and turning it off removes it. The API Key needs `ROLE_APIKEY_ADMIN` for this.
 
 NetLicensing has no event for new products. Each check of **New Product** reads the whole list, 100 entries per API call and up to 10,000 entries, and every call counts towards your plan's [monthly API calls](https://netlicensing.io/wiki/faq-api-rate-limit). With more than 10,000 products it stops with an error.
 
@@ -59,7 +60,7 @@ NetLicensing calls Zapier for **New Licensee** and **New License**. Each event t
 | Find Product | a product by its number | yes |
 | Find Licensee | a licensee by its number or email | yes |
 
-A search by email reads your whole licensee list, one API call per 100. If you know the number, use it. With more than 10,000 licensees the search by email stops with an error.
+A search by email reads your whole licensee list, one API call per 100. If you know the number, use it. Set **Product Number** if you sell several products: otherwise a licensee of any product can match. With more than 10,000 licensees the search by email stops with an error.
 
 ## Actions
 

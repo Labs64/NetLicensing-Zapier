@@ -14,7 +14,8 @@ const properties = [
     { key: 'companyName', group: 'contact', label: 'Company Name', type: 'string' },
     { key: 'address1', group: 'contact', label: 'Address', type: 'string' },
     { key: 'zip', group: 'contact', label: 'ZIP', type: 'string' },
-    { key: 'country', group: 'contact', label: 'Country', type: 'string' },
+    { key: 'country', group: 'contact', label: 'Country', type: 'string', helpText: 'Two-letter code, such as DE.',
+    },
 ];
 
 const perform = (z, bundle) => call(z, bundle, async ({ Licensee, LicenseeService }, context) => {
@@ -30,7 +31,7 @@ module.exports = {
         inputFieldGroups: [{ key: 'contact', label: 'Contact Details' }],
         inputFields: [
             {
-                key: 'productNumber', label: 'Product Number', type: 'string', required: true, dynamic: 'new_product.number.name',
+                key: 'productNumber', label: 'Product Number', type: 'string', required: true, dynamic: 'new_product.number.label',
             },
             ...properties,
         ],

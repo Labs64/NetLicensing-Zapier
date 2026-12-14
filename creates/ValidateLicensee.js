@@ -22,14 +22,14 @@ const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService, Validat
 module.exports = {
     key: 'validate_licensee',
     noun: 'Licensee',
-    display: { label: 'Validate Licensee', description: 'Checks which product modules a licensee may use.' },
+    display: { label: 'Validate Licensee', description: 'Checks which product modules a licensee may use. Can start a trial or use quota: turn on Dry Run to test.' },
     operation: {
         inputFields: [
             {
-                key: 'number', label: 'Licensee Number', type: 'string', required: true, dynamic: 'new_licensee.number.name',
+                key: 'number', label: 'Licensee Number', type: 'string', required: true, dynamic: 'new_licensee.number.label',
             },
             {
-                key: 'productNumber', label: 'Product Number', type: 'string', dynamic: 'new_product.number.name', helpText: 'Lets NetLicensing create an unknown licensee for this product, if the product allows it.',
+                key: 'productNumber', label: 'Product Number', type: 'string', dynamic: 'new_product.number.label', helpText: 'Lets NetLicensing create an unknown licensee for this product, if the product allows it.',
             },
             {
                 key: 'dryRun', label: 'Dry Run', type: 'boolean', helpText: 'Checks without saving anything: no trial starts, and no session or quota is used.',
@@ -44,7 +44,7 @@ module.exports = {
             { key: 'licenseeNumber', label: 'Licensee Number' },
             { key: 'anyValid', label: 'Any Module Valid', type: 'boolean' },
             { key: 'allValid', label: 'All Modules Valid', type: 'boolean' },
-            { key: 'ttl', label: 'Valid Until', type: 'datetime' },
+            { key: 'ttl', label: 'Result Valid Until', type: 'datetime' },
             { key: 'modules[]productModuleNumber', label: 'Module Number' },
             { key: 'modules[]valid', label: 'Module Valid', type: 'boolean' },
         ],

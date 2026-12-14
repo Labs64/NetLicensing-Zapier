@@ -80,6 +80,8 @@ order.
    gh release edit 0.10.1 --prerelease=false --latest
    ```
 
+   Then remove the note in README's Quickstart that says what 0.9.4 offers.
+
 5. Move the others in steps (`migrate 0.9.4 0.10.1 10`, then `100`), and check
    `npx zapier-platform-cli@19.4.0 logs --type=http` in between.
 

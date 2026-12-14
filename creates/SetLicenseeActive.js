@@ -15,7 +15,7 @@ module.exports = {
     operation: {
         inputFields: [
             {
-                key: 'number', label: 'Licensee Number', type: 'string', required: true, dynamic: 'new_licensee.number.name',
+                key: 'number', label: 'Licensee Number', type: 'string', required: true, dynamic: 'new_licensee.number.label',
             },
             {
                 key: 'active', label: 'Active', type: 'boolean', required: true, helpText: 'No deactivates the licensee.',

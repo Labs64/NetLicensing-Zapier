@@ -13,18 +13,26 @@ const properties = [
     {
         key: 'currency', label: 'Currency', type: 'string', choices: { EUR: 'Euro (EUR)', USD: 'US Dollar (USD)' }, group: 'price', helpText: 'Required if the price is above 0.',
     },
-    { key: 'parentfeature', group: 'terms', label: 'Parent Feature', type: 'string' },
-    { key: 'timeVolume', group: 'terms', label: 'Time Volume', type: 'integer' },
     {
-        key: 'timeVolumePeriod', label: 'Time Volume Period', type: 'string', choices: {
+        key: 'parentfeature', group: 'terms', label: 'Parent Feature', type: 'string', helpText: 'Rental time volumes: number of the feature license to extend.',
+    },
+    {
+        key: 'timeVolume', group: 'terms', label: 'Time Volume', type: 'integer', helpText: 'Time volume licenses. Taken from the template if empty.',
+    },
+    {
+        key: 'timeVolumePeriod', label: 'Time Volume Period', type: 'string', helpText: 'Unit of Time Volume.', choices: {
             DAY: 'Days', WEEK: 'Weeks', MONTH: 'Months', YEAR: 'Years',
         }, group: 'terms',
     },
     {
-        key: 'startDate', group: 'terms', label: 'Start Date', type: 'string', helpText: 'ISO 8601 date, or `now`.',
+        key: 'startDate', group: 'terms', label: 'Start Date', type: 'string', helpText: 'ISO 8601 date, or `now`. Required for Rental and for Subscription licenses that are not automatic.',
     },
-    { key: 'quantity', group: 'terms', label: 'Quantity', type: 'integer' },
-    { key: 'usedQuantity', group: 'terms', label: 'Used Quantity', type: 'integer' },
+    {
+        key: 'quantity', group: 'terms', label: 'Quantity', type: 'integer', helpText: 'Pay-per-Use, Quota and Node-Locked licenses. Taken from the template if empty.',
+    },
+    {
+        key: 'usedQuantity', group: 'terms', label: 'Used Quantity', type: 'integer', helpText: 'Pay-per-Use licenses: how much is already used.',
+    },
 ];
 
 const perform = (z, bundle) => call(z, bundle, async ({ License, LicenseService }, context) => {
@@ -46,10 +54,10 @@ module.exports = {
         ],
         inputFields: [
             {
-                key: 'licenseeNumber', label: 'Licensee Number', type: 'string', required: true, dynamic: 'new_licensee.number.name',
+                key: 'licenseeNumber', label: 'Licensee Number', type: 'string', required: true, dynamic: 'new_licensee.number.label',
             },
             {
-                key: 'licenseTemplateNumber', label: 'License Template Number', type: 'string', required: true, dynamic: 'license_template.number.name',
+                key: 'licenseTemplateNumber', label: 'License Template Number', type: 'string', required: true, dynamic: 'license_template.number.label',
             },
             ...properties,
         ],
