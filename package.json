@@ -39,13 +39,15 @@
     "node": ">=22.20"
   },
   "scripts": {
+    "pretest": "node -e \"const [a, b] = process.versions.node.split('.').map(Number); if (a < 22 || (a === 22 && b < 20)) { console.error('Node.js 22.20 or newer is required, this is ' + process.version + '. See .nvmrc.'); process.exit(1); }\"",
     "test": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=95 \"test/*.test.js\"",
     "lint": "eslint .",
     "validate": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform validate",
     "test:live": "node --env-file-if-exists=.env --test test/live/demo.js",
     "check": "npm run lint && npm test && npm run validate",
     "zapier:build": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform build",
-    "zapier:push": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform push"
+    "zapier:push": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform push",
+    "test:docker": "docker run --rm -v \"$PWD\":/src:ro node:22 sh -c 'mkdir /app && cd /src && tar c --exclude=node_modules --exclude=.env --exclude=.git . | tar x -C /app && cd /app && npm ci --ignore-scripts && npm run lint && npm test'"
   },
   "dependencies": {
     "axios": "^1.20.0",

@@ -6,6 +6,8 @@ const perform = (z, bundle) => call(z, bundle, ({ LicenseeService }, context) =>
 module.exports = {
     key: 'new_licensee',
     noun: 'Licensee',
-    display: { label: 'New Licensee', description: 'Triggers when a new licensee is created.' },
+    // Replaced in the editor by the webhook trigger licensee_created. It stays for
+    // Zaps that use it and fills the Licensee Number dropdown.
+    display: { label: 'New Licensee (Polling)', description: 'Triggers when a new licensee is created.', hidden: true },
     operation: { perform, sample, outputFields },
 };

@@ -1,4 +1,5 @@
 const { call, pick, toRecord } = require('../lib/netlicensing');
+const { sample, outputFields } = require('../lib/license');
 
 const properties = [
     {
@@ -10,16 +11,18 @@ const properties = [
     { key: 'name', label: 'Name', type: 'string' },
     { key: 'price', label: 'Price', type: 'number' },
     {
-        key: 'currency', label: 'Currency', type: 'string', helpText: 'Required if the price is above 0, for example `EUR`.',
+        key: 'currency', label: 'Currency', type: 'string', choices: ['EUR', 'USD'], helpText: 'Required if the price is above 0.',
     },
     { key: 'parentfeature', label: 'Parent Feature', type: 'string' },
-    { key: 'timeVolume', label: 'Time Volume', type: 'string' },
-    { key: 'timeVolumePeriod', label: 'Time Volume Period', type: 'string' },
+    { key: 'timeVolume', label: 'Time Volume', type: 'integer' },
+    {
+        key: 'timeVolumePeriod', label: 'Time Volume Period', type: 'string', choices: ['DAY', 'WEEK', 'MONTH', 'YEAR'],
+    },
     {
         key: 'startDate', label: 'Start Date', type: 'string', helpText: 'ISO 8601 date, or `now`.',
     },
-    { key: 'quantity', label: 'Quantity', type: 'string' },
-    { key: 'usedQuantity', label: 'Used Quantity', type: 'string' },
+    { key: 'quantity', label: 'Quantity', type: 'integer' },
+    { key: 'usedQuantity', label: 'Used Quantity', type: 'integer' },
 ];
 
 const perform = (z, bundle) => call(z, bundle, async ({ License, LicenseService }, context) => {
@@ -38,21 +41,12 @@ module.exports = {
                 key: 'licenseeNumber', label: 'Licensee Number', type: 'string', required: true, dynamic: 'new_licensee.number.name',
             },
             {
-                key: 'licenseTemplateNumber', label: 'License Template Number', type: 'string', required: true,
+                key: 'licenseTemplateNumber', label: 'License Template Number', type: 'string', required: true, dynamic: 'license_template.number.name',
             },
             ...properties,
         ],
         perform,
-        sample: {
-            id: 'L-EXAMPLE', number: 'L-EXAMPLE', name: 'Example license', active: true, licenseeNumber: 'C-EXAMPLE', licenseTemplateNumber: 'E-EXAMPLE',
-        },
-        outputFields: [
-            { key: 'id', label: 'ID', type: 'string' },
-            { key: 'number', label: 'Number' },
-            { key: 'name', label: 'Name' },
-            { key: 'active', label: 'Active', type: 'boolean' },
-            { key: 'licenseeNumber', label: 'Licensee Number' },
-            { key: 'licenseTemplateNumber', label: 'License Template Number' },
-        ],
+        sample,
+        outputFields,
     },
 };

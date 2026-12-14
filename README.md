@@ -4,7 +4,7 @@
 
 Official Zapier integration for [Labs64 NetLicensing](https://netlicensing.io), a Licensing as a Service platform for software vendors.
 
-[![CI](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/ci-zapier-tests.yml/badge.svg?branch=master)](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/ci-zapier-tests.yml)
+[![CI](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/zapier-ci.yml/badge.svg?branch=master)](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/zapier-ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Zapier](https://img.shields.io/badge/Zapier-NetLicensing-FF4F00?logo=zapier&logoColor=white)](https://zapier.com/apps/netlicensing/integrations)
 [![Wiki](https://img.shields.io/badge/Documentation-Wiki-AB6543.svg)](https://netlicensing.io/wiki/zapier)
@@ -14,6 +14,7 @@ Connect your licensing to the other tools you use, without writing code. For exa
 | When | Zap |
 |---|---|
 | a customer pays in your shop | **Find or Create Licensee**, then **Create License** |
+| a payment is refunded | **Find Licensee** by email, then **Activate or Deactivate Licensee** |
 | someone signs up through a form | **Create Licensee** |
 | **New Licensee** | add the customer to your CRM or mailing list |
 | **New Product** | tell your team in chat |
@@ -25,7 +26,7 @@ Connect your licensing to the other tools you use, without writing code. For exa
 3. Connect your account with the API Key.
 4. Choose the event, fill in the fields and test the step.
 
-This page describes version 0.10.0. Until it is released, Zapier offers 0.9.4, which has no **Create License** action.
+This page describes version 0.10.0. Until it is released, Zapier offers 0.9.4, which has **New Product**, **New Licensee**, the two searches by number, **Create Product** and **Create Licensee**.
 
 ## Connect
 
@@ -33,25 +34,30 @@ Zapier asks for a NetLicensing **API Key**. Create one in the [NetLicensing Cons
 
 | Role | For |
 |---|---|
-| `ROLE_APIKEY_ANALYTICS` | reading: triggers and searches |
+| `ROLE_APIKEY_ANALYTICS` | reading: searches and the New Product trigger |
 | `ROLE_APIKEY_OPERATION` | also creating licensees and licenses |
 | `ROLE_APIKEY_MAINTENANCE` | also creating products |
 
 ## Triggers
 
-| Trigger | Starts when |
-|---|---|
-| New Product | a product is created |
-| New Licensee | a licensee (your customer) is created |
+| Trigger | Starts when | How |
+|---|---|---|
+| New Licensee | a licensee (your customer) is created | NetLicensing calls Zapier |
+| New License | a license is created | NetLicensing calls Zapier |
+| New Product | a product is created | Zapier checks on a schedule |
 
-Zapier checks for new entries on a schedule. Each check reads the whole list, 100 entries per API call and up to 10,000 entries, and every call counts towards your plan's [monthly API calls](https://netlicensing.io/wiki/faq-api-rate-limit).
+For **New Licensee** and **New License**, turning a Zap on registers a [notification](https://netlicensing.io/wiki/notifications) in your NetLicensing account, and turning it off removes it. The API Key needs a role that may manage notifications.
+
+NetLicensing has no event for new products. Each check of **New Product** reads the whole list, 100 entries per API call and up to 10,000 entries, and every call counts towards your plan's [monthly API calls](https://netlicensing.io/wiki/faq-api-rate-limit).
 
 ## Searches
 
 | Search | Finds | Can create if missing |
 |---|---|---|
 | Find Product | a product by its number | yes |
-| Find Licensee | a licensee by its number | yes |
+| Find Licensee | a licensee by its number or email | yes |
+
+A search by email reads your whole licensee list, one API call per 100. If you know the number, use it.
 
 ## Actions
 
@@ -60,10 +66,15 @@ Zapier checks for new entries on a schedule. Each check reads the whole list, 10
 | Create Product | Name | Version, Number, Active, Licensee Auto-Create, Description, Licensing Info |
 | Create Licensee | Product Number | Name, Number, Active, Email, Full Name, Company Name, Address, ZIP, Country |
 | Create License | Licensee Number, License Template Number, Active | Number, Name, Price, Currency, Parent Feature, Time Volume, Time Volume Period, Start Date, Quantity, Used Quantity |
+| Validate Licensee | Licensee Number | Product Number |
+| Activate or Deactivate Licensee | Licensee Number, Active | |
+| Activate or Deactivate License | License Number, Active | |
 
 Which license fields NetLicensing requires depends on the [license template](https://netlicensing.io/wiki/licensing-models).
 
 To make **Create License** safe to repeat, set **Number** to an ID from your source, such as a payment ID: a second run fails instead of creating another license.
+
+**Validate Licensee** returns each product module with its result. It works for licensing models that need no extra input; a deactivated licensee is reported as an error.
 
 ## Errors
 
