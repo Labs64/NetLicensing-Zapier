@@ -1,43 +1,23 @@
-const constants = require('../config/Constants');
+const { call } = require('../lib/netlicensing');
 
-const test = (z) => {
-    // Normally you want to make a request to an endpoint that is either specifically designed to test auth, or one that
-    // every user will have access to, such as an account or profile endpoint like /me.
-    // In this example, we'll hit httpbin, which validates the Authorization Header against the arguments passed in the
-    // URL path
-
-    // This method can return any truthy value to indicate the credentials are valid.
-    // Raise an error to show
-    return z.request({
-        url: `${constants.BASE_HOST + constants.BASE_PATH}/utility/licensingModels`,
-        method: 'GET',
-        headers: {
-            Accept: 'application/json',
-        },
-        params: {},
-    }).then((response) => {
-        if (response.status === 401) {
-            throw new Error(constants.authentication.LOGIN_FAILED_TEXT);
-        } else if (response.status >= 500) {
-            throw new Error(constants.authentication.SERVICE_UNAVAILABLE_TEXT);
-        }
-        return response;
-    });
-};
+const test = (z, bundle) => call(z, bundle, async ({ ProductService }, context) => {
+    // Every API Key role may list products.
+    await ProductService.list(context, 'page=0;items=1');
+    return { connected: true };
+});
 
 module.exports = {
     type: 'custom',
-
-    // The test method allows Zapier to verify that the credentials a user provides are valid. We'll execute this
-    // method whenver a user connects their account for the first time.
     test,
-
+    connectionLabel: 'NetLicensing API Key',
     fields: [
         {
             key: 'apiKey',
+            label: 'API Key',
+            // Zapier blocks promotion if the type differs from the published version.
             type: 'string',
             required: true,
-            helpText: 'Go to the [Settings > API Access](https://ui.netlicensing.io/#/settings) tab in the NetLicensing Console to find your API Key.',
+            helpText: 'Create an API Key in the [NetLicensing Console](https://ui.netlicensing.io/#/settings). [About API Key roles](https://netlicensing.io/wiki/security).',
         },
     ],
 };

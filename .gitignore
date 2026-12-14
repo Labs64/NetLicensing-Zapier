@@ -1,8 +1,43 @@
-docs
-*.log
-.DS_Store
+# Dependencies
 node_modules/
+
+# Build and test output
 build/
-npm-debug.log
-.idea
-.iml
+coverage/
+*.tgz
+*.zip
+
+# Zapier local state (may hold a deploy key)
+.zapierrc
+.environment
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and caches
+*.log
+.eslintcache
+
+# Editors and OS
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# AI assistant local state
+.claude/*
+!.claude/skills/
+CLAUDE.local.md
+.mcp.json
+.superpowers/
+.graphify/
+graphify-out/
+.impeccable/

@@ -1,14 +1,7 @@
-const searchProduct = require('../searches/FindProduct');
-const createProduct = require('../creates/CreateProduct');
-const constants = require('../config/Constants');
-
+// The key must equal the search key. Both keys are stored in users' Zaps.
 module.exports = {
-    key: searchProduct.key,
-    display: {
-        // the label goes up in sidebar
-        label: constants.search_or_creates.SEARCH_OR_CREATE_PRODUCT_LABEL,
-        description: constants.search_or_creates.SEARCH_OR_CREATE_PRODUCT_DESCRIPTION,
-    },
-    search: searchProduct.key,
-    create: createProduct.key,
+    key: 'find_product',
+    display: { label: 'Find or Create Product', description: 'Finds a product by its number, or creates it.' },
+    search: 'find_product',
+    create: 'create_product',
 };
