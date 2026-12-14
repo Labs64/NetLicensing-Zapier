@@ -26,7 +26,7 @@ Connect your licensing to the other tools you use, without writing code. For exa
 3. Connect your account with the API Key.
 4. Choose the event, fill in the fields and test the step.
 
-This page describes version 0.10.0. Until it is released, Zapier offers 0.9.4, which has **New Product**, **New Licensee**, the two searches by number, **Create Product** and **Create Licensee**.
+This page describes version 0.10.1. Until it is released, Zapier offers 0.9.4, which has **New Product**, **New Licensee**, the two searches by number, **Create Product** and **Create Licensee**.
 
 ## Connect
 
