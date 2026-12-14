@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    uses: ./.github/workflows/ci-zapier-tests.yml
+    uses: ./.github/workflows/zapier-ci.yml
 
   push:
     needs: test

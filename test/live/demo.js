@@ -83,6 +83,40 @@ describe(`live account, run ${run}`, () => {
         assert.equal(license.id, id('L'));
     });
 
+    it('lists the license template for the dropdown', async () => {
+        const templates = await perform(App.triggers.license_template.operation);
+        assert.ok(templates.some((r) => r.id === id('T')));
+    });
+
+    it('finds a licensee by email', async () => {
+        const found = await perform(App.searches.find_licensee.operation, { email: 'DEMO@example.com' });
+        assert.ok(found.some((r) => r.id === id('C')));
+    });
+
+    it('validates a licensee', async () => {
+        const result = await perform(App.creates.validate_licensee.operation, { number: id('C') });
+        assert.equal(result.modules[0].productModuleNumber, id('M'));
+        assert.equal(typeof result.anyValid, 'boolean');
+    });
+
+    it('deactivates a license and a licensee, and turns them on again', async () => {
+        for (const [operation, number] of [['set_license_active', id('L')], ['set_licensee_active', id('C')]]) {
+            const { perform: change } = App.creates[operation].operation;
+            assert.equal((await appTester(change, { authData, inputData: { number, active: false } })).active, false);
+            assert.equal((await appTester(change, { authData, inputData: { number, active: true } })).active, true);
+        }
+    });
+
+    it('registers and removes a webhook', async () => {
+        const { operation } = App.triggers.licensee_created;
+        const data = await appTester(operation.performSubscribe, { authData, targetUrl: 'https://example.com/zapier-demo' });
+        try {
+            assert.ok(data.number);
+        } finally {
+            await appTester(operation.performUnsubscribe, { authData, subscribeData: data });
+        }
+    });
+
     it('shows why a duplicate is refused', async () => {
         await assert.rejects(
             perform(App.creates.create_product.operation, { number: id('P'), name: 'Again', version: '1.0' }),

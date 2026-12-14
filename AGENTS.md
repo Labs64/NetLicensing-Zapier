@@ -19,7 +19,8 @@ requests or responses changed. More detail is in `.claude/skills/`.
 | --- | --- |
 | `index.js` | App definition |
 | `lib/netlicensing.js` | Client loading, errors, paging. No Zapier definitions |
-| `lib/product.js`, `lib/licensee.js` | Shared sample and output fields |
+| `lib/product.js`, `lib/licensee.js`, `lib/license.js` | Shared sample and output fields |
+| `lib/webhook.js` | Webhook triggers: subscribe, unsubscribe, payload |
 | `authentication.js` | API Key authentication |
 | `triggers/`, `searches/`, `creates/` | One Zapier definition per file; search-or-creates are in `index.js` |
 | `test/app.test.js` | Unit tests, HTTP mocked with nock |

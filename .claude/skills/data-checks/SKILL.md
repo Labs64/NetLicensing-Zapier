@@ -22,3 +22,5 @@ description: Use when a question needs real NetLicensing API behaviour - how to 
 - Lists were ordered by number, not by creation date.
 - Every API Key role may `GET /product`. Keys created on the demo account got
   403 for `/utility/*`, `/licensee` and product creation, `ADMIN` included.
+- API Keys created on the demo account see no products in lists.
+- `filter=email=...` on `/licensee` is ignored and returns every licensee.

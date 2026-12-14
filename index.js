@@ -4,11 +4,18 @@ const { version } = require('./package.json');
 const authentication = require('./authentication');
 const newProduct = require('./triggers/NewProduct');
 const newLicensee = require('./triggers/NewLicensee');
+const licenseeCreated = require('./triggers/LicenseeCreated');
+const licenseCreated = require('./triggers/LicenseCreated');
+const licenseTemplate = require('./triggers/LicenseTemplate');
 const findProduct = require('./searches/FindProduct');
 const findLicensee = require('./searches/FindLicensee');
 const createProduct = require('./creates/CreateProduct');
 const createLicensee = require('./creates/CreateLicensee');
 const createLicense = require('./creates/CreateLicense');
+
+const validateLicensee = require('./creates/ValidateLicensee');
+const setLicenseeActive = require('./creates/SetLicenseeActive');
+const setLicenseActive = require('./creates/SetLicenseActive');
 
 const byKey = (...items) => Object.fromEntries(items.map((item) => [item.key, item]));
 
@@ -17,7 +24,7 @@ const findOrCreate = (search, create) => ({
     key: search.key,
     display: {
         label: `Find or Create ${search.noun}`,
-        description: `Finds a ${search.noun.toLowerCase()} by its number, or creates it.`,
+        description: `Finds a ${search.noun.toLowerCase()}, or creates it.`,
     },
     search: search.key,
     create: create.key,
@@ -29,9 +36,16 @@ module.exports = {
     // Pass input on as the user entered it; lib/netlicensing.js drops empty fields.
     flags: { cleanInputData: false },
     authentication,
-    triggers: byKey(newProduct, newLicensee),
+    triggers: byKey(newProduct, newLicensee, licenseeCreated, licenseCreated, licenseTemplate),
     searches: byKey(findProduct, findLicensee),
-    creates: byKey(createProduct, createLicensee, createLicense),
+    creates: byKey(
+        createProduct,
+        createLicensee,
+        createLicense,
+        validateLicensee,
+        setLicenseeActive,
+        setLicenseActive,
+    ),
     searchOrCreates: byKey(
         findOrCreate(findProduct, createProduct),
         findOrCreate(findLicensee, createLicensee),

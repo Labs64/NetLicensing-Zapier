@@ -36,10 +36,15 @@ afterEach(() => {
 
 describe('keys stored in users\' Zaps', () => {
     it('keeps the keys of the published version', () => {
-        assert.deepEqual(Object.keys(App.triggers), ['new_product', 'new_licensee']);
+        assert.deepEqual(Object.keys(App.triggers), [
+            'new_product', 'new_licensee', 'licensee_created', 'license_created', 'license_template',
+        ]);
         assert.deepEqual(Object.keys(App.searches), ['find_product', 'find_licensee']);
         assert.deepEqual(Object.keys(App.searchOrCreates), ['find_product', 'find_licensee']);
-        assert.deepEqual(Object.keys(App.creates), ['create_product', 'create_licensee', 'create_license']);
+        assert.deepEqual(Object.keys(App.creates), [
+            'create_product', 'create_licensee', 'create_license',
+            'validate_licensee', 'set_licensee_active', 'set_license_active',
+        ]);
     });
 });
 
@@ -145,7 +150,7 @@ describe('a number from untrusted input', () => {
     it('cannot reach another endpoint', async () => {
         for (const number of ['../token/T1', 'A?forceCascade=true', 'A#b', 'a/b', '.', '..']) {
             // no request is mocked, and network access is off
-            await assert.rejects(run(App.searches.find_licensee.operation, { number }), /cannot be searched/, number);
+            await assert.rejects(run(App.searches.find_licensee.operation, { number }), /cannot be used/, number);
         }
     });
 
@@ -223,5 +228,129 @@ describe('definitions', () => {
         for (const { dynamic } of fields.filter((field) => field.dynamic)) {
             assert.ok(App.triggers[dynamic.split('.')[0]], dynamic);
         }
+    });
+});
+
+describe('webhook triggers', () => {
+    const hook = (key) => App.triggers[key].operation;
+    const payload = (event, type, number) => ({ entities: { Event: [{ name: event }], [type]: [{ number }] } });
+    const receive = (key, bundle) => appTester(hook(key).perform, { authData, ...bundle });
+
+    for (const [key, event, type, path] of [
+        ['licensee_created', 'LICENSEE_CREATED', 'Licensee', 'licensee'],
+        ['license_created', 'LICENSE_CREATED', 'License', 'license'],
+    ]) {
+        it(`${key} registers, receives and removes a webhook`, async () => {
+            api().post(`${BASE}/notification`, (body) => {
+                const sent = typeof body === 'string' ? form(body) : body;
+                return sent.events === event && sent.endpoint === 'https://hooks.zapier.com/x' && sent.payload === '{$}';
+            }).reply(200, page([item('Notification', { number: 'N1' })]));
+            const data = await appTester(hook(key).performSubscribe, { authData, targetUrl: 'https://hooks.zapier.com/x' });
+            assert.deepEqual(data, { number: 'N1' });
+
+            api().get(`${BASE}/${path}/E1`).reply(200, page([item(type, { number: 'E1' })]));
+            assert.equal((await receive(key, { cleanedRequest: payload(event, type, 'E1') }))[0].id, 'E1');
+
+            api().delete(`${BASE}/notification/N1`).query(true).reply(204);
+            await appTester(hook(key).performUnsubscribe, { authData, subscribeData: data });
+        });
+    }
+
+    it('reads a payload that was not parsed', async () => {
+        api().get(`${BASE}/licensee/E1`).reply(200, page([item('Licensee', { number: 'E1' })]));
+        const content = JSON.stringify(payload('LICENSEE_CREATED', 'Licensee', 'E1'));
+        assert.equal((await receive('licensee_created', { rawRequest: { content } }))[0].id, 'E1');
+    });
+
+    it('ignores another event', async () => {
+        const cleanedRequest = payload('LICENSE_CREATED', 'License', 'L1');
+        assert.deepEqual(await receive('licensee_created', { cleanedRequest }), []);
+    });
+
+    it('says when a payload cannot be read', async () => {
+        await assert.rejects(receive('licensee_created', { cleanedRequest: {} }), /payload/);
+    });
+
+    it('does not fetch a number that would change the path', async () => {
+        const cleanedRequest = payload('LICENSEE_CREATED', 'Licensee', '../token/T1');
+        await assert.rejects(receive('licensee_created', { cleanedRequest }), /cannot be used/);
+    });
+
+    it('removes a webhook that is already gone without an error', async () => {
+        api().delete(`${BASE}/notification/N1`).query(true).reply(400, failure('NotFoundException', 'gone'));
+        await appTester(hook('license_created').performUnsubscribe, { authData, subscribeData: { number: 'N1' } });
+    });
+
+    it('reports other errors when removing a webhook', async () => {
+        api().delete(`${BASE}/notification/N1`).query(true).reply(500, '');
+        await assert.rejects(appTester(hook('license_created').performUnsubscribe, { authData, subscribeData: { number: 'N1' } }), /500/);
+    });
+
+    it('offers one page of samples', async () => {
+        api().get(`${BASE}/license`).query({ filter: 'page=0;items=100' }).reply(200, page([item('License', { number: 'L1' })], 0, 5));
+        assert.equal((await appTester(hook('license_created').performList, { authData })).length, 1);
+    });
+
+    it('replace the polling New Licensee in the editor', () => {
+        assert.equal(App.triggers.new_licensee.display.hidden, true);
+    });
+});
+
+describe('license template dropdown', () => {
+    it('lists the templates', async () => {
+        api().get(`${BASE}/licensetemplate`).query(true).reply(200, page([item('LicenseTemplate', { number: 'T1', name: 'Pro' })]));
+        assert.equal((await run(App.triggers.license_template.operation))[0].name, 'Pro');
+    });
+});
+
+describe('find licensee by email', () => {
+    const find = (inputData) => run(App.searches.find_licensee.operation, inputData);
+
+    it('matches the email regardless of case, on any page', async () => {
+        api().get(`${BASE}/licensee`).query({ filter: 'page=0;items=100' })
+            .reply(200, page([item('Licensee', { number: 'A', email: 'other@example.com' }), item('Licensee', { number: 'B' })], 0, 2));
+        api().get(`${BASE}/licensee`).query({ filter: 'page=1;items=100' })
+            .reply(200, page([item('Licensee', { number: 'C', email: 'Jane@Example.com' })], 1, 2));
+        assert.deepEqual((await find({ email: ' jane@example.com ' })).map((r) => r.id), ['C']);
+    });
+
+    it('asks for a number or an email', async () => {
+        await assert.rejects(find({}), /Licensee Number or an Email/);
+    });
+});
+
+describe('license lifecycle', () => {
+    for (const [key, path, type] of [['set_licensee_active', 'licensee', 'Licensee'], ['set_license_active', 'license', 'License']]) {
+        it(`${key} changes only the status`, async () => {
+            api().post(`${BASE}/${path}/N1`, (body) => {
+                assert.deepEqual(typeof body === 'string' ? form(body) : { ...body }, { active: 'false' });
+                return true;
+            }).reply(200, page([item(type, { number: 'N1', active: false })]));
+            assert.equal((await run(App.creates[key].operation, { number: 'N1', active: false })).active, false);
+        });
+
+        it(`${key} refuses a number that would change the path`, async () => {
+            await assert.rejects(run(App.creates[key].operation, { number: '../product/P1', active: false }), /cannot be used/);
+        });
+    }
+
+    const validation = (number, valid) => ({
+        type: 'ProductModuleValidation',
+        list: [],
+        property: [{ name: 'productModuleNumber', value: number }, { name: 'valid', value: valid }],
+    });
+
+    it('validate_licensee returns the modules and two summaries', async () => {
+        api().post(`${BASE}/licensee/C1/validate`).reply(200, page([validation('M1', 'true'), validation('M2', 'false')]));
+        const result = await run(App.creates.validate_licensee.operation, { number: 'C1' });
+        assert.deepEqual([result.id, result.anyValid, result.allValid], ['C1', true, false]);
+        assert.deepEqual(result.modules.map((m) => [m.productModuleNumber, m.valid]), [['M1', true], ['M2', false]]);
+    });
+
+    it('validate_licensee is not valid without modules, and passes the product on', async () => {
+        api().post(`${BASE}/licensee/C1/validate`, (body) => String(new URLSearchParams(body)).includes('productNumber=P1'))
+            .reply(200, page([]));
+        const result = await run(App.creates.validate_licensee.operation, { number: 'C1', productNumber: 'P1' });
+        assert.deepEqual([result.anyValid, result.allValid], [false, false]);
     });
 });
