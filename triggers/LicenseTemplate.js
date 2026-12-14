@@ -1,14 +1,15 @@
 // Hidden: fills the License Template Number dropdown.
-const { call, listPage } = require('../lib/netlicensing');
+const { call, listPage, withLabel } = require('../lib/netlicensing');
 
 const outputFields = [
     { key: 'id', label: 'ID', type: 'string' },
     { key: 'number', label: 'Number' },
     { key: 'name', label: 'Name' },
+    { key: 'label', label: 'Name and Number' },
 ];
 
 const perform = (z, bundle) => call(z, bundle, async ({ LicenseTemplateService }, context) => (
-    (await listPage(LicenseTemplateService, context, outputFields, bundle.meta?.page)).records
+    withLabel((await listPage(LicenseTemplateService, context, outputFields, bundle.meta?.page)).records)
 ));
 
 module.exports = {
@@ -18,7 +19,7 @@ module.exports = {
     operation: {
         canPaginate: true,
         perform,
-        sample: { id: 'E-EXAMPLE', number: 'E-EXAMPLE', name: 'Example template' },
+        sample: { id: 'E-EXAMPLE', number: 'E-EXAMPLE', name: 'Example template', label: 'Example template (E-EXAMPLE)' },
         outputFields,
     },
 };

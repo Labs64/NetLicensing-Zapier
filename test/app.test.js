@@ -92,7 +92,7 @@ describe('searches', () => {
 
 describe('search without a number', () => {
     it('says what is missing and sends nothing', async () => {
-        await assert.rejects(run(App.searches.find_product.operation, {}), /number/);
+        await assert.rejects(run(App.searches.find_product.operation, {}), /Number/);
     });
 });
 
@@ -379,7 +379,7 @@ describe('license lifecycle', () => {
 describe('errors a user can cause', () => {
     it('are Zapier errors, not plain ones', async () => {
         await assert.rejects(run(App.searches.find_product.operation, { number: 'a/b' }), { name: 'AppError' });
-        await assert.rejects(run(App.searches.find_product.operation, {}), { name: 'AppError', message: /Enter a number/ });
+        await assert.rejects(run(App.searches.find_product.operation, {}), { name: 'AppError', message: /Enter a Product Number/ });
     });
 });
 
@@ -428,5 +428,50 @@ describe('license fields', () => {
         );
         const keys = App.triggers.license_created.operation.outputFields.map((field) => field.key);
         for (const key of Object.keys(fields)) assert.ok(keys.includes(key), key);
+    });
+});
+
+describe('search by product', () => {
+    const licensee = (number, productNumber) => item('Licensee', { number, productNumber, email: 'a@example.com' });
+    const find = (inputData) => run(App.searches.find_licensee.operation, inputData);
+
+    it('returns only the licensees of the product', async () => {
+        api().get(`${BASE}/licensee`).query(true).reply(200, page([licensee('C1', 'P1'), licensee('C2', 'P2')]));
+        assert.deepEqual((await find({ email: 'a@example.com', productNumber: 'P2' })).map((r) => r.id), ['C2']);
+    });
+
+    it('applies to a search by number too', async () => {
+        api().get(`${BASE}/licensee/C1`).reply(200, page([licensee('C1', 'P1')]));
+        assert.deepEqual(await find({ number: 'C1', productNumber: 'P2' }), []);
+    });
+});
+
+describe('what the user is told', () => {
+    it('why a new license could not be read', async () => {
+        const cleanedRequest = { entities: { Event: [{ name: 'LICENSE_CREATED' }] } };
+        await assert.rejects(
+            appTester(App.triggers.license_created.operation.perform, { authData, cleanedRequest }),
+            /license template has no price/,
+        );
+    });
+
+    it('which number is missing', async () => {
+        await assert.rejects(run(App.searches.find_product.operation, {}), /Enter a Product Number/);
+    });
+});
+
+describe('dropdown entries', () => {
+    for (const [key, path, type] of [['new_product', 'product', 'Product'], ['new_licensee', 'licensee', 'Licensee'],
+        ['license', 'license', 'License'], ['license_template', 'licensetemplate', 'LicenseTemplate']]) {
+        it(`${key} can be told apart without a name`, async () => {
+            api().get(`${BASE}/${path}`).query(true).reply(200, page([item(type, { number: 'N1', name: 'Ann' }), item(type, { number: 'N2' })]));
+            const results = await appTester(App.triggers[key].operation.perform, { authData, meta: { page: 0 } });
+            assert.deepEqual(results.map((r) => r.label), ['Ann (N1)', 'N2']);
+        });
+    }
+
+    it('are what every dropdown shows', () => {
+        const fields = [...Object.values(App.creates), ...Object.values(App.searches)].flatMap((entry) => entry.operation.inputFields);
+        for (const field of fields.filter((f) => f.dynamic)) assert.match(field.dynamic, /\.number\.label$/, field.key);
     });
 });

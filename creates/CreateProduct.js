@@ -14,9 +14,13 @@ const inputFields = [
     {
         key: 'active', label: 'Active', type: 'boolean', default: 'true',
     },
-    { key: 'licenseeAutoCreate', label: 'Licensee Auto-Create', type: 'boolean' },
+    {
+        key: 'licenseeAutoCreate', label: 'Licensee Auto-Create', type: 'boolean', helpText: 'Creates an unknown licensee when it is first validated.',
+    },
     { key: 'description', label: 'Description', type: 'string' },
-    { key: 'licensingInfo', label: 'Licensing Info', type: 'string' },
+    {
+        key: 'licensingInfo', label: 'Licensing Info', type: 'string', helpText: 'Licensing information shown to your customers.',
+    },
 ];
 
 const perform = (z, bundle) => call(z, bundle, async ({ Product, ProductService }, context) => (

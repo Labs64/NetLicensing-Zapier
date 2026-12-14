@@ -133,3 +133,17 @@ describe('release', () => {
         assert.match(changelog, /https:\/\/github\.com\/Labs64\/NetLicensing-Zapier\/releases/);
     });
 });
+
+describe('help in the editor', () => {
+    const field = (action, key) => App.creates[action].operation.inputFields.find((f) => f.key === key);
+
+    it('says which licensing models use a license field', () => {
+        for (const key of ['parentfeature', 'timeVolume', 'timeVolumePeriod', 'startDate', 'quantity', 'usedQuantity']) {
+            assert.ok(field('create_license', key).helpText, key);
+        }
+    });
+
+    it('says that a validation can change data', () => {
+        assert.match(App.creates.validate_licensee.display.description, /Dry Run/);
+    });
+});
