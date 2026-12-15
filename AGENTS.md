@@ -94,8 +94,8 @@ against the demo account and report the difference; do not guess.
 
 Every change keeps these true. The linked pages win over this summary.
 
-- `npm run validate` shows no errors and no publishing tasks. The one accepted
-  warning is D003: the connection label must not show the API Key.
+- `npm run validate` shows no errors and no publishing tasks. The connection
+  label names the vendor (D003) and must never show the API Key.
 - Keys, labels and fields of released versions stay (see Rules).
 - Labels are in Title Case. Trigger descriptions start with "Triggers when",
   search descriptions with "Finds", and all end with a period.

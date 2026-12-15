@@ -43,7 +43,7 @@ after(() => client.ProductService.delete(admin, id('P'), true));
 
 describe(`live account, run ${run}`, () => {
     it('authenticates', async () => {
-        assert.deepEqual(await appTester(App.authentication.test, { authData }), { connected: true });
+        assert.deepEqual(await appTester(App.authentication.test, { authData }), { connected: true, account: 'VDEMO' });
     });
 
     it('does not find a product that does not exist yet', async () => {

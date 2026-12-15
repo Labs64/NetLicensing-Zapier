@@ -1,17 +1,29 @@
 const { call } = require('./lib/netlicensing');
 
-const test = (z, bundle) => call(z, bundle, async ({ ProductService }, context) => {
+// The number of the vendor that owns the API Key, to tell connections apart.
+// Only the admin role may list tokens; the others get a plain name. The tokens
+// themselves are API Keys, so nothing but the vendor number leaves this function.
+const vendorOf = async ({ TokenService }, context) => {
+    try {
+        const [token] = await TokenService.list(context, 'page=0;items=1');
+        return token?.vendorNumber || 'API Key';
+    } catch (error) {
+        if (error.response?.status === 403) return 'API Key';
+        throw error;
+    }
+};
+
+const test = (z, bundle) => call(z, bundle, async (client, context) => {
     // Every API Key role may list products.
-    await ProductService.list(context, 'page=0;items=1');
-    return { connected: true };
+    await client.ProductService.list(context, 'page=0;items=1');
+    return { connected: true, account: await vendorOf(client, context) };
 });
 
 module.exports = {
     type: 'custom',
     test,
-    // Zapier asks for a variable here (D003), but the only data to show is the
-    // API Key, which must not appear in the label.
-    connectionLabel: 'NetLicensing API Key',
+    // The label names the vendor, never the API Key (D003).
+    connectionLabel: 'NetLicensing {{bundle.inputData.account}}',
     fields: [
         {
             key: 'apiKey',

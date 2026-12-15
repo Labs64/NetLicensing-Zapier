@@ -51,7 +51,32 @@ describe('keys stored in users\' Zaps', () => {
 describe('authentication', () => {
     it('accepts a valid API Key', async () => {
         api().get(`${BASE}/product`).query({ filter: 'page=0;items=1' }).reply(200, page([]));
-        assert.deepEqual(await appTester(App.authentication.test, { authData }), { connected: true });
+        api().get(`${BASE}/token`).query({ filter: 'page=0;items=1' }).reply(200, page([item('Token', { number: 'SECRET-KEY', vendorNumber: 'V1' })]));
+        const result = await appTester(App.authentication.test, { authData });
+        assert.deepEqual(result, { connected: true, account: 'V1' });
+        assert.ok(!JSON.stringify(result).includes('SECRET-KEY'));
+    });
+
+    it('labels the connection with the vendor, never with the API Key', () => {
+        assert.equal(App.authentication.connectionLabel, 'NetLicensing {{bundle.inputData.account}}');
+    });
+
+    it('still connects a key that may not list tokens', async () => {
+        api().get(`${BASE}/product`).query({ filter: 'page=0;items=1' }).reply(200, page([]));
+        api().get(`${BASE}/token`).query(true).reply(403, '');
+        assert.deepEqual(await appTester(App.authentication.test, { authData }), { connected: true, account: 'API Key' });
+    });
+
+    it('names a key with no token the same way', async () => {
+        api().get(`${BASE}/product`).query(true).reply(200, page([]));
+        api().get(`${BASE}/token`).query(true).reply(200, page([]));
+        assert.equal((await appTester(App.authentication.test, { authData })).account, 'API Key');
+    });
+
+    it('reports a failing token list', async () => {
+        api().get(`${BASE}/product`).query(true).reply(200, page([]));
+        api().get(`${BASE}/token`).query(true).reply(500, '');
+        await assert.rejects(appTester(App.authentication.test, { authData }), /500/);
     });
 
     it('rejects a wrong API Key', async () => {
@@ -428,6 +453,28 @@ describe('license fields', () => {
         );
         const keys = App.triggers.license_created.operation.outputFields.map((field) => field.key);
         for (const key of Object.keys(fields)) assert.ok(keys.includes(key), key);
+    });
+});
+
+describe('dates', () => {
+    it('are ISO-8601 with a time zone, as Zapier requires (D023)', async () => {
+        const fields = { number: 'C1', consentTimestamp: '2026-09-25 12:38:31.499', note: '2026-09-25 text' };
+        api().get(`${BASE}/licensee`).query(true).reply(200, page([item('Licensee', fields)]));
+        const [licensee] = await run(App.triggers.new_licensee.operation);
+        assert.equal(licensee.consentTimestamp, '2026-09-25T12:38:31.499Z');
+        assert.equal(licensee.note, '2026-09-25 text');
+        const keys = App.triggers.licensee_created.operation.outputFields.map((field) => field.key);
+        assert.ok(keys.includes('consentTimestamp'));
+    });
+});
+
+describe('license dates', () => {
+    it('are ISO-8601 with a time zone in license records too', async () => {
+        const fields = { number: 'L1', startDate: '2026-12-13 17:36:24.223', sessionId_fp01: '2026-12-13T17:36:24Z' };
+        api().get(`${BASE}/license`).query(true).reply(200, page([item('License', fields)]));
+        const [license] = await appTester(App.triggers.license_created.operation.performList, { authData });
+        assert.equal(license.startDate, '2026-12-13T17:36:24.223Z');
+        assert.equal(license.sessionId_fp01, '2026-12-13T17:36:24Z');
     });
 });
 
