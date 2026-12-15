@@ -1,6 +1,6 @@
 {
   "name": "netlicensing-zapier",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Official Zapier integration for Labs64 NetLicensing: automate software licensing by creating products, customers and licenses from your Zaps, without code.",
   "keywords": [
     "zapier",
