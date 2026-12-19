@@ -56,7 +56,12 @@ module.exports = {
     // Off, as Zapier recommends: input is passed on as the user entered it, and
     // `pick` in lib/netlicensing.js is then the only thing that keeps blank
     // fields out of requests.
-    flags: { cleanInputData: false },
+    flags: {
+        cleanInputData: false,
+        // Zapier logs every response, and does not see the keys NetLicensing
+        // sends in them: payment provider keys and API Keys. So no HTTP log.
+        skipHttpPatch: true,
+    },
     authentication,
     triggers: byKey(
         newProduct,

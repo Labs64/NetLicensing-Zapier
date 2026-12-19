@@ -922,3 +922,11 @@ describe('the NetLicensing schema', () => {
         });
     }
 });
+
+// Zapier logs the responses of every request, and does not see the keys that
+// NetLicensing sends in them as name and value pairs.
+describe('Zapier\'s HTTP log', () => {
+    it('gets no request of the app', () => {
+        assert.equal(App.flags.skipHttpPatch, true);
+    });
+});
