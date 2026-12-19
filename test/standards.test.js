@@ -18,7 +18,7 @@ const all = [
 const visible = all.filter((entry) => !entry.display.hidden);
 const inputs = all.flatMap(({ key, operation }) => (operation.inputFields || []).map((field) => ({ ...field, of: key })));
 const texts = [...inputs, ...App.authentication.fields].filter((field) => field.helpText);
-const SMALL_WORDS = new Set(['a', 'an', 'or', 'and', 'of', 'the', 'to']);
+const SMALL_WORDS = new Set(['a', 'an', 'or', 'and', 'of', 'the', 'to', 'for']);
 
 nock.disableNetConnect();
 afterEach(() => nock.cleanAll());
@@ -60,7 +60,7 @@ describe('fields', () => {
     it('every operation has a sample with an id, and output fields that cover it (D010, D012, D024)', () => {
         for (const { key, operation } of all) {
             assert.ok(operation.sample?.id, key);
-            const declared = new Set(operation.outputFields.map((field) => field.key.split('[]')[0]));
+            const declared = new Set(operation.outputFields.map((field) => field.key.split('[]')[0].split('__')[0]));
             for (const name of Object.keys(operation.sample)) assert.ok(declared.has(name), `${key}: ${name}`);
         }
     });
@@ -75,7 +75,12 @@ describe('fields', () => {
     });
 
     it('never asks for credentials outside the authentication (D001)', () => {
-        for (const { key, of } of inputs) assert.doesNotMatch(key, /apikey|password|secret|token/i, of);
+        // Properties of a token or product, not credentials of the connection.
+        // `privateKey` signs validation responses.
+        const tokenProperties = new Set(['tokenType', 'apiKeyRole', 'privateKey', 'licenseeSecretMode', 'nodeSecretMode']);
+        for (const { key, of } of inputs.filter((field) => !tokenProperties.has(field.key))) {
+            assert.doesNotMatch(key, /apikey|password|secret|token/i, of);
+        }
     });
 });
 
@@ -150,8 +155,8 @@ describe('help in the editor', () => {
 
 // NetLicensing did not call for licensees created through its API.
 describe('a new licensee', () => {
-    it('can also be found by polling', () => {
-        assert.ok(!App.triggers.new_licensee.display.hidden);
-        assert.match(App.triggers.licensee_created.display.description, /Polling/);
+    it('is only reported by webhook, and the trigger says what that misses', () => {
+        assert.equal(App.triggers.licensee_created.operation.type, 'hook');
+        assert.match(App.triggers.licensee_created.display.description, /through its API/);
     });
 });

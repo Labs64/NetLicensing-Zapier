@@ -1,8 +1,8 @@
+const product = require('../lib/product');
 const { call, findByNumber } = require('../lib/netlicensing');
-const { sample, outputFields } = require('../lib/product');
 
-const perform = (z, bundle) => call(z, bundle, ({ ProductService }, context) => (
-    findByNumber(ProductService, context, outputFields, bundle.inputData.number, 'Product Number')
+const perform = (z, bundle) => call(z, bundle, (api) => (
+    findByNumber(api, product, bundle.inputData.number, 'Product Number')
 ));
 
 module.exports = {
@@ -11,10 +11,10 @@ module.exports = {
     display: { label: 'Find Product', description: 'Finds a product by its number.' },
     operation: {
         inputFields: [{
-            key: 'number', label: 'Product Number', type: 'string',
+            key: 'number', label: 'Product Number', type: 'string', dynamic: 'new_product.number.label',
         }],
         perform,
-        sample,
-        outputFields,
+        sample: product.sample,
+        outputFields: product.outputFields,
     },
 };

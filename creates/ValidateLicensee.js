@@ -1,26 +1,80 @@
 const {
-    call, assertSafeNumber, asSentModules, pick,
+    InputError, call, assertSafeNumber, pick, customOf, rawItems, moduleOf,
 } = require('../lib/netlicensing');
+const { customProperties } = require('../lib/steps');
 
-const dryRunField = {
-    key: 'dryRun', label: 'Dry Run', type: 'boolean', helpText: 'Checks without saving anything: no trial starts, and no session or quota is used.',
+const fields = [
+    {
+        key: 'productNumber', label: 'Product Number', type: 'string', dynamic: 'new_product.number.label', helpText: 'Lets NetLicensing create an unknown licensee for this product, if the product allows it.',
+    },
+    {
+        key: 'dryRun', label: 'Dry Run', type: 'boolean', helpText: 'Checks without saving anything: no trial starts, and no session or quota is used.',
+    },
+    {
+        key: 'licenseeName', label: 'Licensee Name', type: 'string', helpText: 'Name of a licensee that this call creates.',
+    },
+    {
+        key: 'forOfflineUse', label: 'For Offline Use', type: 'boolean', helpText: 'Asks for a result that your software can keep and check offline.',
+    },
+];
+
+// What some licensing models need, for one product module each.
+const moduleFields = [
+    { key: 'productModuleNumber', label: 'Module Number', type: 'string' },
+    {
+        key: 'sessionId', label: 'Session ID', type: 'string', helpText: 'Floating: the session to check out or in.',
+    },
+    {
+        key: 'action', label: 'Action', type: 'string', choices: { checkOut: 'Check Out', checkIn: 'Check In' },
+    },
+    { key: 'maxCheckoutValidity', label: 'Max Checkout Validity', type: 'integer' },
+    {
+        key: 'nodeSecret', label: 'Node Secret', type: 'string', helpText: 'Node-Locked: what identifies the machine.',
+    },
+    {
+        key: 'usedQuantity', label: 'Used Quantity', type: 'integer', helpText: 'Pay-per-Use: how much to record as used.',
+    },
+    {
+        key: 'reserveQuantity', label: 'Reserve Quantity', type: 'integer', helpText: 'Pay-per-Use: how much to reserve. Do not fill in both quantities.',
+    },
+];
+
+const moduleParameters = {
+    key: 'moduleParameters',
+    label: 'Module Parameters',
+    children: moduleFields,
 };
 
-const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService, ValidationParameters }, context) => {
-    const { number, productNumber } = bundle.inputData;
-    assertSafeNumber(number);
-    const parameters = ValidationParameters();
-    if (productNumber) parameters.setProductNumber(productNumber);
-    if (pick(bundle.inputData, [dryRunField]).dryRun === 'true') parameters.setDryRun(true);
+// The API numbers the modules: productModuleNumber0, sessionId0, ...
+const moduleParams = (rows = []) => Object.fromEntries(
+    rows.map((row) => pick(row, moduleFields))
+        .filter((row) => Object.keys(row).length > 0)
+        .flatMap((row, index) => {
+            if (!row.productModuleNumber) throw new InputError('Enter a Module Number for each row of Module Parameters.');
+            if (row.usedQuantity && row.reserveQuantity) {
+                throw new InputError(`Module "${row.productModuleNumber}": fill in Used Quantity or Reserve Quantity, not both.`);
+            }
+            return Object.entries(row).map(([key, value]) => [`${key}${index}`, value]);
+        }),
+);
 
-    const result = await LicenseeService.validate(context, number, parameters);
-    const modules = asSentModules(Object.values(result.getValidators()));
+const perform = (z, bundle) => call(z, bundle, async (api) => {
+    const { number } = bundle.inputData;
+    assertSafeNumber(number);
+    const sent = pick(bundle.inputData, fields);
+    // NetLicensing takes a flag that is not "true" as no, so leave a no out.
+    for (const flag of ['dryRun', 'forOfflineUse']) if (sent[flag] === 'false') delete sent[flag];
+
+    const body = await api.send('post', `licensee/${number}/validate`, {
+        ...customOf(bundle.inputData), ...sent, ...moduleParams(bundle.inputData.moduleParameters),
+    });
+    const modules = rawItems(body, 'ProductModuleValidation').map(moduleOf);
     return {
         id: number,
         licenseeNumber: number,
         anyValid: modules.some((module) => module.valid === true),
         allValid: modules.length > 0 && modules.every((module) => module.valid === true),
-        ttl: result.getTtl()?.toISOString(),
+        ttl: body.ttl ? new Date(body.ttl).toISOString() : undefined,
         modules,
     };
 });
@@ -34,10 +88,9 @@ module.exports = {
             {
                 key: 'number', label: 'Licensee Number', type: 'string', required: true, dynamic: 'new_licensee.number.label',
             },
-            {
-                key: 'productNumber', label: 'Product Number', type: 'string', dynamic: 'new_product.number.label', helpText: 'Lets NetLicensing create an unknown licensee for this product, if the product allows it.',
-            },
-            dryRunField,
+            ...fields,
+            moduleParameters,
+            { ...customProperties, helpText: 'Stored on the licensee if this call creates it.' },
         ],
         perform,
         sample: {
@@ -50,7 +103,11 @@ module.exports = {
             { key: 'allValid', label: 'All Modules Valid', type: 'boolean' },
             { key: 'ttl', label: 'Result Valid Until', type: 'datetime' },
             { key: 'modules[]productModuleNumber', label: 'Module Number' },
+            { key: 'modules[]productModuleName', label: 'Module Name' },
+            { key: 'modules[]licensingModel', label: 'Licensing Model' },
             { key: 'modules[]valid', label: 'Module Valid', type: 'boolean' },
+            { key: 'modules[]warningLevel', label: 'Warning Level' },
+            { key: 'modules[]expires', label: 'Expires', type: 'datetime' },
         ],
     },
 };

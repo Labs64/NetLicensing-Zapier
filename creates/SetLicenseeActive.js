@@ -1,19 +1,21 @@
+// Hidden: replaced by Activate Licensee and Deactivate Licensee. Zaps made with
+// earlier versions still run it.
+const licensee = require('../lib/licensee');
 const {
-    call, toRecord, assertSafeNumber, toYesOrNo,
+    call, assertSafeNumber, toYesOrNo, recordsOf,
 } = require('../lib/netlicensing');
-const { sample, outputFields } = require('../lib/licensee');
 
-const perform = (z, bundle) => call(z, bundle, async ({ Licensee, LicenseeService }, context) => {
+const perform = (z, bundle) => call(z, bundle, async (api) => {
     const { number, active } = bundle.inputData;
     assertSafeNumber(number);
-    const change = Licensee({ active: toYesOrNo(active, 'Active') });
-    return toRecord(await LicenseeService.update(context, number, change), outputFields);
+    const body = await api.send('post', `${licensee.path}/${number}`, { active: toYesOrNo(active, 'Active') });
+    return recordsOf(licensee, body)[0];
 });
 
 module.exports = {
     key: 'set_licensee_active',
     noun: 'Licensee',
-    display: { label: 'Activate or Deactivate Licensee', description: 'Turns a licensee on or off.' },
+    display: { label: 'Activate or Deactivate Licensee', description: 'Turns a licensee on or off.', hidden: true },
     operation: {
         inputFields: [
             {
@@ -24,7 +26,7 @@ module.exports = {
             },
         ],
         perform,
-        sample,
-        outputFields,
+        sample: licensee.sample,
+        outputFields: licensee.outputFields,
     },
 };

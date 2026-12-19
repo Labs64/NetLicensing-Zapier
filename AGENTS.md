@@ -19,11 +19,14 @@ requests or responses changed. More detail is in `.claude/skills/`.
 | --- | --- |
 | `index.js` | App definition |
 | `lib/netlicensing.js` | Client loading, errors, paging. No Zapier definitions |
-| `lib/product.js`, `lib/licensee.js`, `lib/license.js` | Shared sample and output fields |
+| `lib/<object>.js` | Path, sample, output and input fields of one object |
+| `lib/steps.js` | The steps that work the same way for every object |
+| `resources/<object>.js` | The steps of one object, built from the two above |
 | `lib/webhook.js` | Webhook triggers: subscribe, unsubscribe, payload |
 | `authentication.js` | API Key authentication |
-| `triggers/`, `searches/`, `creates/` | One Zapier definition per file; search-or-creates are in `index.js` |
+| `triggers/`, `searches/`, `creates/` | Definitions with code of their own, one per file; search-or-creates are in `index.js` |
 | `test/app.test.js` | Unit tests, HTTP mocked with nock |
+| `test/operations.test.js` | One row per REST operation: its step and request |
 | `test/standards.test.js` | Zapier's integration checks, as far as code shows them |
 | `test/live/demo.js` | The app against the real service |
 | `scripts/release-version.js` | The version the release workflow uses |
@@ -125,9 +128,10 @@ Before a release, and whenever asked to review the integration:
 ## Adding or changing an operation
 
 1. Look up the request in the REST API wiki and the OpenAPI spec.
-2. Write a failing test in `test/app.test.js`.
-3. Add or change the file in `triggers/`, `searches/` or `creates/`, and register
-   a new one in `index.js`.
+2. Write a failing test in `test/app.test.js` or, for a new operation,
+   `test/operations.test.js`.
+3. Add or change the step in `resources/` (or `triggers/`, `searches/`,
+   `creates/`), and register a new file in `index.js`.
 4. Extend `test/live/demo.js`, then update the tables in `README.md` and the test
    table in CONTRIBUTING.md.
 
@@ -145,6 +149,10 @@ Seen on the demo account or in the client, December 2026.
 - `filter=email=...` on licensees is ignored.
 - No `LICENSEE_CREATED` call arrived for licensees created through the API.
 - `LICENSE_CREATED` does not name the license if its template has no price.
+- A transfer deletes the source licensee. The wiki does not say so.
+- A product module with the PricingTable model needs a `skudef` custom property.
+- `nock` 15 passes a `Request` to a reply function, not `(uri, body)` as its
+  README says.
 
 ## Ask a human first
 
