@@ -318,7 +318,10 @@ describe('pricing table', () => {
     });
 
     it('says why there is none', async () => {
-        await assert.rejects(run('searches.find_pricing_table', { number: 'M1' }, { status: 400, reply: '' }), /PricingTable/);
+        for (const status of [400, 404]) {
+            const { result } = await run('searches.find_pricing_table', { number: 'M1' }, { status, reply: '' });
+            assert.deepEqual(result, []);
+        }
         await assert.rejects(run('searches.find_pricing_table', { number: 'M1' }, { status: 401, reply: '' }), /rejected the API Key/);
     });
 });
@@ -348,11 +351,10 @@ describe('dropdowns', () => {
         assert.deepEqual(result, [{ id: 'Rental', name: 'Rental', label: 'Rental' }]);
     });
 
-    it('does not show an API Key in the token list', async () => {
-        const number = '00367dc5-fa88-4194-8aee-118bc7465e58';
-        const { result } = await dropdown('token_list', 'Token', { number, tokenType: 'APIKEY', apiKeyRole: 'ROLE_APIKEY_ADMIN' });
-        assert.ok(!result[0].label.includes(number));
-        assert.match(result[0].label, /APIKEY.*ROLE_APIKEY_ADMIN.*5e58/);
+    it('leaves API Key tokens out of the token list, because their number is the key', async () => {
+        const key = '00367dc5-fa88-4194-8aee-118bc7465e58';
+        const { result } = await dropdown('token_list', 'Token', { number: key, tokenType: 'APIKEY', apiKeyRole: 'ROLE_APIKEY_ADMIN' });
+        assert.deepEqual(result, []);
     });
 });
 

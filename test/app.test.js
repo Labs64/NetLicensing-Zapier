@@ -807,7 +807,6 @@ describe('token secrets', () => {
     for (const [what, operation, method] of [
         ['Find Token', App.searches.find_token.operation, 'get'],
         ['Create Token', App.creates.create_token.operation, 'post'],
-        ['the dropdown', App.triggers.token_list.operation, 'get'],
     ]) {
         it(`${what} keeps the number, and no private key`, async () => {
             api()[method](/token/).reply(200, page(tokens.slice(0, 1)));
@@ -887,8 +886,8 @@ describe('warning levels', () => {
         ]));
         const records = await appTester(operation.performList, { authData });
         assert.deepEqual(records.map((record) => record.number), ['C4', 'C3', 'C1', 'C2']);
-        assert.deepEqual(records[0].modules, [
-            { productModuleNumber: 'M1', warningLevel: 'RED' }, { productModuleNumber: 'M2', warningLevel: 'GREEN' },
+        assert.deepEqual(records[0].modules.map(({ productModuleNumber, warningLevel }) => [productModuleNumber, warningLevel]), [
+            ['M1', 'RED'], ['M2', 'GREEN'],
         ]);
         assert.deepEqual(records[3].modules, []);
     });
@@ -928,5 +927,121 @@ describe('the NetLicensing schema', () => {
 describe('Zapier\'s HTTP log', () => {
     it('gets no request of the app', () => {
         assert.equal(App.flags.skipHttpPatch, true);
+    });
+});
+
+describe('a list scoped by a mapped value that turns out empty', () => {
+    const filled = { licenseeNumber: '{{123__number}}', productNumber: '{{123__product}}' };
+    const searches = [
+        ['find_licenses', 'licenseeNumber', 'Licensee Number'], ['find_licensees', 'productNumber', 'Product Number'],
+        ['find_licensee', 'productNumber', 'Product Number'],
+    ];
+    for (const [key, field, label] of searches) {
+        it(`${key} fails instead of listing everything`, async () => {
+            const inputData = { [field]: '', email: 'a@example.com' };
+            const bundle = { authData, inputData, inputDataRaw: { [field]: filled[field] } };
+            await assert.rejects(appTester(App.searches[key].operation.perform, bundle), { name: 'AppError', message: new RegExp(`${label} is empty`) });
+        });
+    }
+
+    it('lists everything when the field was not filled in', async () => {
+        api().get(`${BASE}/license`).query({ filter: 'page=0;items=100' }).reply(200, page([]));
+        const bundle = { authData, inputData: { licenseeNumber: '' }, inputDataRaw: {} };
+        assert.deepEqual(await appTester(App.searches.find_licenses.operation.perform, bundle), []);
+    });
+});
+
+describe('a search that finds nothing', () => {
+    it('is empty for a parent that does not exist', async () => {
+        api().get(`${BASE}/license`).query(true).reply(200, failure('FilterValueEntityNotFound', 'No entity found by filter value number.'));
+        assert.deepEqual(await run(App.searches.find_licenses.operation, { licenseeNumber: 'NOPE' }), []);
+    });
+
+    it('is empty for a payment method NetLicensing does not support', async () => {
+        api().get(`${BASE}/paymentmethod/STRIPE_OLD`).reply(400, failure('MalformedRequestException', 'Requested payment method is not supported.'));
+        assert.deepEqual(await run(App.searches.find_payment_method.operation, { number: 'STRIPE_OLD' }), []);
+    });
+
+    it('still fails for another malformed request', async () => {
+        api().get(`${BASE}/paymentmethod/PAYPAL`).reply(400, failure('MalformedRequestException', 'Something else.'));
+        await assert.rejects(run(App.searches.find_payment_method.operation, { number: 'PAYPAL' }), /Something else/);
+    });
+});
+
+describe('a custom filter', () => {
+    const template = item('LicenseTemplate', { number: 'T1', price: '10.00', startDate: '2026-01-02 10:00:00' });
+    for (const custom of [{ price: '10' }, { price: '10.00' }, { id: 'T1' }, { startDate: '2026-01-02T10:00:00Z' }, { startDate: '2026-01-02 10:00:00' }]) {
+        it(`matches ${JSON.stringify(custom)}`, async () => {
+            api().get(`${BASE}/licensetemplate`).query(true).reply(200, page([template]));
+            const [result] = await run(App.searches.find_license_templates.operation, { customFilters: custom });
+            assert.equal(result.count, 1);
+        });
+    }
+
+    for (const custom of [{ price: '11' }, { price: '' }]) {
+        it(`does not match ${JSON.stringify(custom)}`, async () => {
+            api().get(`${BASE}/licensetemplate`).query(true).reply(200, page([template]));
+            assert.deepEqual(await run(App.searches.find_license_templates.operation, { customFilters: custom }), []);
+        });
+    }
+});
+
+describe('a property named like a list', () => {
+    it('is kept, and the list gets another name', async () => {
+        const discount = { name: 'discount', list: [], property: [{ name: 'totalPrice', value: '100' }] };
+        api().get(`${BASE}/product/P1`).reply(200, page([{ ...item('Product', { number: 'P1', discounts: 'x' }), list: [discount] }]));
+        const [product] = await run(App.searches.find_product.operation, { number: 'P1' });
+        assert.equal(product.discounts, 'x');
+        assert.equal(product.discountsList.length, 1);
+    });
+
+    it('does so inside a validated module too', async () => {
+        const feature = { name: 'valid', list: [], property: [] };
+        api().post(`${BASE}/licensee/C1/validate`).reply(200, page([{ ...item('ProductModuleValidation', { productModuleNumber: 'M1', valid: 'true' }), list: [feature] }]));
+        const result = await run(App.creates.validate_licensee.operation, { number: 'C1' });
+        assert.match(JSON.stringify(result), /validList/);
+    });
+});
+
+describe('the Licensee and Product dropdowns', () => {
+    for (const [key, path, type] of [['new_product', 'product', 'Product'], ['new_licensee', 'licensee', 'Licensee']]) {
+        const { operation } = App.triggers[key];
+        const dropdown = (meta) => appTester(operation.perform, { authData, meta: { isFillingDynamicDropdown: true, ...meta } });
+
+        it(`${key} loads one page at a time, however long the list is`, async () => {
+            assert.equal(operation.canPaginate, true);
+            api().get(`${BASE}/${path}`).query({ filter: 'page=3;items=100' }).reply(200, page([item(type, { number: 'N301' })], 3, 500));
+            const records = await dropdown({ page: 3 });
+            assert.deepEqual(records.map((record) => record.id), ['N301']);
+        });
+
+        it(`${key} has no second page when an older Zap polls it`, async () => {
+            assert.deepEqual(await appTester(operation.perform, { authData, meta: { page: 1 } }), []);
+        });
+    }
+});
+
+describe('the payment method dropdown', () => {
+    it('has one page, because NetLicensing ignores paging for payment methods', async () => {
+        const { operation } = App.triggers.payment_method_list;
+        assert.ok(!operation.canPaginate);
+        assert.deepEqual(await appTester(operation.perform, { authData, meta: { page: 1 } }), []);
+    });
+});
+
+describe('test records of Warning Level Changed', () => {
+    it('name every module field', async () => {
+        api().get(`${BASE}/licensee`).query(true).reply(200, page([item('Licensee', { number: 'C1', warningLevelSummary: '{"RED":["M1"]}' })]));
+        const [record] = await appTester(App.triggers.warning_level_changed.operation.performList, { authData });
+        assert.deepEqual(record.modules, [{
+            productModuleNumber: 'M1', productModuleName: null, licensingModel: null, warningLevel: 'RED', valid: null,
+        }]);
+    });
+});
+
+describe('the fields of an update', () => {
+    it('do not show help that only fits a create', () => {
+        const fields = Object.values(App.creates).filter(({ key }) => key.startsWith('update_')).flatMap(({ operation }) => operation.inputFields);
+        for (const { key, helpText } of fields) assert.doesNotMatch(helpText || '', /\(required\)|Taken from the template|days if empty|Generated by/, key);
     });
 });

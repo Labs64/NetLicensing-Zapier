@@ -23,7 +23,11 @@ const moduleOf = (module) => Object.fromEntries(
 // sign, so their levels come from the licensee, if it has a summary. A test
 // record has no payload: it lists the modules of the summary.
 const modulesOf = (levels, entities) => {
-    if (!entities) return [...(levels || [])].map(([productModuleNumber, warningLevel]) => ({ productModuleNumber, warningLevel }));
+    if (!entities) {
+        return [...(levels || [])].map(([productModuleNumber, warningLevel]) => ({
+            productModuleNumber, productModuleName: null, licensingModel: null, warningLevel, valid: null,
+        }));
+    }
     const claimed = (entities.ProductModuleValidation || []).map(moduleOf);
     if (!levels) return claimed;
     return claimed
