@@ -1,15 +1,17 @@
 const { call, findByNumber, listAll } = require('../lib/netlicensing');
-const { sample, outputFields } = require('../lib/licensee');
+const licensee = require('../lib/licensee');
 
-const perform = (z, bundle) => call(z, bundle, async ({ LicenseeService }, context) => {
+const { sample, outputFields } = licensee;
+
+const perform = (z, bundle) => call(z, bundle, async (api) => {
     const { number, productNumber } = bundle.inputData;
-    const ofProduct = (licensees) => licensees.filter((licensee) => !productNumber || licensee.productNumber === productNumber);
+    const ofProduct = (licensees) => licensees.filter((found) => !productNumber || found.productNumber === productNumber);
     const email = bundle.inputData.email?.trim().toLowerCase();
-    if (number) return ofProduct(await findByNumber(LicenseeService, context, outputFields, number, 'Licensee Number'));
+    if (number) return ofProduct(await findByNumber(api, licensee, number, 'Licensee Number'));
     if (!email) throw new z.errors.Error('Enter a Licensee Number or an Email.', 'MissingInput', 400);
     // The API ignores a filter by email, so read the list and compare here.
-    const licensees = await listAll(LicenseeService, context, outputFields, 'Search by Licensee Number instead.');
-    return ofProduct(licensees.filter((licensee) => licensee.email?.trim().toLowerCase() === email));
+    const licensees = await listAll(api, licensee, 'Search by Licensee Number instead.');
+    return ofProduct(licensees.filter((found) => found.email?.trim().toLowerCase() === email));
 });
 
 module.exports = {

@@ -44,6 +44,7 @@
     "lint": "eslint .",
     "validate": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform validate",
     "test:live": "node --env-file-if-exists=.env --test test/live/demo.js",
+    "invoke": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform invoke",
     "check": "npm run lint && npm test && npm run validate",
     "zapier:build": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform build",
     "zapier:push": "npx --yes --package=zapier-platform-cli@19.4.0 zapier-platform push",

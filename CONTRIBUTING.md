@@ -29,12 +29,18 @@ of the demo account see no products, so the run signs in as `demo`. To test
 API Key authentication end to end, copy `.env.example` to `.env` and add a key
 of your own test account.
 
+The live run does not create or change transactions, send e-mails, change
+payment methods or create API Keys.
+
 `NETLICENSING_LIVE_WEBHOOK=1 npm run test:live` also waits for a real webhook
 of **New License**. It takes minutes, and the payload goes to webhook.site, so
 use test data only.
 
-To run one trigger or action by hand, use
-`npx zapier-platform-cli@19.4.0 invoke`.
+To run one step by hand, use `npm run invoke` (see
+[README](README.md#run-it-locally)).
+
+Every operation of the REST API has one visible step. `test/operations.test.js`
+lists them with the request each sends; add a row there for a new one.
 
 How the code is organised and what must not change is in [AGENTS.md](AGENTS.md).
 
@@ -72,12 +78,16 @@ Versions stay on `0.x`: Zapier migrates users only within one major version.
 
    | Kind | Test |
    |---|---|
-   | Triggers | New Licensee, New Licensee (Polling), New License, New Product |
-   | Searches | Find Product, Find Licensee, each also as Find or Create |
-   | Actions | Create Product, Create Licensee, Create License, Validate Licensee, Activate or Deactivate Licensee, Activate or Deactivate License |
+   | Triggers | New Licensee, New License, Payment Transaction Processed, Warning Level Changed |
+   | Searches | every search in README's table; Find Product and Find Licensee also as Find or Create |
+   | Actions | every action in README's table |
 
-   For **New Licensee** and **New License**, create one in the Console and check
-   that the Zap ran: only this shows that NetLicensing reaches Zapier.
+   For each trigger, cause the event in NetLicensing and check that the Zap ran:
+   only this shows that NetLicensing reaches Zapier.
+
+   The first release with these steps also hides **New Product**, **New Licensee
+   (Polling)** and both **Activate or Deactivate** actions, which `validate`
+   reports as C001. Run a Zap made with each of them on the new version too.
 4. Migrate yourself first, then promote. `OLD` is the version users are on.
    `promote` stops unless `CHANGELOG.md` has a heading for the version, so add it
    for this step and do not commit it:

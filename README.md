@@ -13,11 +13,11 @@ Connect your licensing to the other tools you use, without writing code. For exa
 
 | When | Zap |
 |---|---|
-| a customer pays in your shop | **Find or Create Licensee**, then **Create License** |
-| a payment is refunded | **Find Licensee** by email, then **Activate or Deactivate Licensee** |
+| a customer pays in your shop | **Find or Create Licensee**, then **Create License** or **Obtain Bundle** |
+| a payment is refunded | **Find Licensee** by email, then **Deactivate Licensee** |
 | someone signs up through a form | **Create Licensee** |
-| **New Licensee** | add the customer to your CRM or mailing list |
-| **New Product** | tell your team in chat |
+| **Payment Transaction Processed** | add the sale to a spreadsheet |
+| **Warning Level Changed** | e-mail the customer about renewal |
 
 ## Quickstart
 
@@ -26,7 +26,7 @@ Connect your licensing to the other tools you use, without writing code. For exa
 3. Connect your account with the API Key.
 4. Choose the event, fill in the fields and test the step.
 
-This page describes version 0.10.1. Until it is released, Zapier offers 0.10.0, which lacks some of it, such as **Dry Run** and the **Product Number** of **Find Licensee**.
+This page describes the next release. Zapier may offer an older version until then, which lacks some of it.
 
 ## Connect
 
@@ -34,57 +34,84 @@ Zapier asks for a NetLicensing **API Key**. Create one in the [NetLicensing Cons
 
 | Role | For |
 |---|---|
-| `ROLE_APIKEY_ANALYTICS` | reading: searches and the New Product trigger |
-| `ROLE_APIKEY_OPERATION` | also creating licensees and licenses |
-| `ROLE_APIKEY_MAINTENANCE` | also creating products |
-| `ROLE_APIKEY_ADMIN` | also the New Licensee and New License triggers |
+| `ROLE_APIKEY_LICENSEE` | Validate Licensee, Transfer Licenses and shop tokens |
+| `ROLE_APIKEY_ANALYTICS` | also reading |
+| `ROLE_APIKEY_OPERATION` | also changing licensees and licenses, and Obtain Bundle |
+| `ROLE_APIKEY_MAINTENANCE` | also changing products, modules, templates and bundles |
+| `ROLE_APIKEY_ADMIN` | everything, including transactions, other tokens, payment methods and the triggers |
 
 ## Triggers
 
-| Trigger | Starts when | How |
+All triggers are webhooks: NetLicensing calls Zapier when something happens.
+
+| Trigger | Starts when |
+|---|---|
+| New Licensee | a licensee (your customer) is created |
+| New License | a license is created from a template that has a price |
+| Payment Transaction Processed | a shop transaction is created or changes its status |
+| Warning Level Changed | the warning level of a licensee changes, for example when licenses run out |
+
+Turning a Zap on registers a [notification](https://netlicensing.io/wiki/notifications) in your NetLicensing account, and turning it off removes it. The API Key needs `ROLE_APIKEY_ADMIN`, and your plan limits the number of notifications.
+
+Each event costs one API call: the entity is read from NetLicensing rather than taken from the message. **Warning Level Changed** also returns the affected modules from the message.
+
+Limits of NetLicensing's events:
+
+- No call arrived for licensees created through its API, including those of **Create Licensee**. **New Licensee** does not start for them.
+- For a license whose template has no price, the message does not name the license, and **New License** reports an error. A price of 0 is enough.
+- There is no event for new products.
+
+Zaps made with earlier versions that use **New Product** or **New Licensee (Polling)** keep running. Both are no longer offered for new Zaps.
+
+## Searches and Actions
+
+| Object | Searches | Actions |
 |---|---|---|
-| New Licensee | a licensee (your customer) is created | NetLicensing calls Zapier |
-| New Licensee (Polling) | the same | Zapier checks on a schedule |
-| New License | a license is created | NetLicensing calls Zapier |
-| New Product | a product is created | Zapier checks on a schedule |
+| Product | Find Product, Find Products, Find Promo Code Discount | Create, Update, Delete |
+| Product Module | Find Product Module, Find Product Modules, Find Pricing Table | Create, Update, Delete |
+| License Template | Find License Template, Find License Templates | Create, Update, Delete |
+| Licensee | Find Licensee, Find Licensees | Create, Update, Delete, Activate, Deactivate, Validate Licensee, Transfer Licenses |
+| License | Find License, Find Licenses | Create, Update, Delete, Activate, Deactivate |
+| Bundle | Find Bundle, Find Bundles | Create, Update, Delete, Obtain Bundle |
+| Token | Find Token, Find Tokens | Create, Delete |
+| Transaction | Find Transaction, Find Transactions | Create, Update, Send Order Confirmation |
+| Notification | Find Notification, Find Notifications | Create, Update, Delete |
+| Payment Method | Find Payment Method, Find Payment Methods | Update |
+| Report | Find Report Data | |
+| Reference lists | Find Countries, Find Currencies, Find License Types, Find Licensing Models | |
 
-For **New Licensee** and **New License**, turning a Zap on registers a [notification](https://netlicensing.io/wiki/notifications) in your NetLicensing account, and turning it off removes it. The API Key needs `ROLE_APIKEY_ADMIN` for this.
+**Find Product** and **Find Licensee** can also create what they do not find (**Find or Create**).
 
-NetLicensing did not call for licensees created through its API, including those of **Create Licensee**. Use **New Licensee (Polling)** for them; it reads your licensee list the way **New Product** reads products.
+These cover the operations of the [REST API](https://netlicensing.io/wiki/restful-api), with its fields. The deprecated `licenseeSecret` of a validation is left out.
 
-NetLicensing has no event for new products. Each check of **New Product** reads the whole list, 100 entries per API call and up to 10,000 entries, and every call counts towards your plan's [monthly API calls](https://netlicensing.io/wiki/faq-api-rate-limit). With more than 10,000 products it stops with an error.
+### Lists
 
-NetLicensing calls Zapier for **New Licensee** and **New License**. Each event then costs one API call: the entity is read from NetLicensing rather than taken from the message. For a license whose template has no price, NetLicensing's message does not name the license, and **New License** reports an error.
+A search that returns several entries gives Zapier one record: `count`, and `results` with a line per entry. It returns up to **Limit** entries (100 by default, at most 10,000), one API call per 100. **Custom Filters** are passed to NetLicensing as they are. NetLicensing may ignore a filter it does not know, so check the results.
 
-## Searches
-
-| Search | Finds | Can create if missing |
-|---|---|---|
-| Find Product | a product by its number | yes |
-| Find Licensee | a licensee by its number or email | yes |
+### Licensees and licenses
 
 A search by email reads your whole licensee list, one API call per 100. If you know the number, use it. Set **Product Number** if you sell several products: otherwise a licensee of any product can match. With more than 10,000 licensees the search by email stops with an error.
 
-## Actions
-
-| Action | Required | Optional |
-|---|---|---|
-| Create Product | Name | Version, Number, Active, Licensee Auto-Create, Description, Licensing Info |
-| Create Licensee | Product Number | Name, Number, Active, Email, Full Name, Company Name, Address, ZIP, Country |
-| Create License | Licensee Number, License Template Number, Active | Number, Name, Hidden, Parent Feature, Time Volume, Time Volume Period, Start Date, Quantity, Used Quantity, Max Sessions, Grace Period |
-| Validate Licensee | Licensee Number | Product Number, Dry Run |
-| Activate or Deactivate Licensee | Licensee Number, Active | |
-| Activate or Deactivate License | License Number, Active | |
-
 Which license fields NetLicensing requires depends on the [license template](https://netlicensing.io/wiki/licensing-models). A license gets its price and currency from the template; the **Price** and **Currency** fields of earlier versions are not used.
-
-A Yes or No field also takes `true`, `false`, `yes`, `no`, `1` or `0` from a previous step. Any other value stops the action, because NetLicensing would store it as No.
 
 To make **Create License** safe to repeat, set **Number** to an ID from your source, such as a payment ID: a second run fails instead of creating another license.
 
-**Validate Licensee** returns each product module with its result. It works for licensing models that need no extra input; a deactivated licensee is reported as an error.
+**Transfer Licenses** moves the licenses of a licensee that is marked for transfer. NetLicensing then deletes that source licensee.
+
+### Validation
+
+**Validate Licensee** returns each product module with its result. **Module Parameters** takes what some licensing models need: a session for Floating, a node secret for Node-Locked, a quantity for Pay-per-Use.
 
 A validation can change data: depending on the licensing model it starts a trial, takes a floating session or uses up quota. Turn on **Dry Run** to check without saving anything.
+
+### Before you use these
+
+- A Yes or No field also takes `true`, `false`, `yes`, `no`, `1` or `0` from a previous step. Any other value stops the action, because NetLicensing would store it as No.
+- **Delete** cannot be undone. **Force Cascade** also deletes everything that depends on the entry.
+- Transactions cannot be deleted.
+- The number of an API Key token is the key itself. **Create Token**, **Find Token** and **Find Tokens** return it, and Zapier keeps it in the Zap history.
+- NetLicensing needs a `skudef` custom property on a product module with the Pricing Table model.
+- **Update** changes only the fields you fill in. To clear a custom property, give it an empty value.
 
 ## Errors
 
@@ -103,6 +130,20 @@ Other messages come from NetLicensing unchanged.
 - [REST API reference](https://netlicensing.io/wiki/restful-api)
 - [NetLicensing Client for JavaScript](https://github.com/Labs64/NetLicensingClient-javascript)
 - [NetLicensing node for n8n](https://github.com/Labs64/n8n-nodes-netlicensing)
+
+## Run It Locally
+
+You can run any step on your computer, without uploading anything to Zapier. Use a test account.
+
+```sh
+npm ci
+echo 'authData_apiKey=YOUR_TEST_API_KEY' >> .env
+npm run invoke -- auth test
+npm run invoke -- search find_products
+npm run invoke -- create create_licensee -i '{"productNumber": "P-EXAMPLE", "name": "Ann"}'
+```
+
+`invoke` runs the step's code against the real NetLicensing account of that key, so an action changes data. The Zap editor itself runs only versions uploaded to Zapier.
 
 ## Contributing
 

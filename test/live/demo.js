@@ -21,6 +21,26 @@ let client;
 let admin;
 const perform = (operation, inputData = {}) => appTester(operation.perform, { authData, inputData });
 
+// Every value has the type its output field declares, on real data too.
+const JS_TYPES = { boolean: 'boolean', number: 'number', integer: 'number' };
+const assertTypes = (key, operation, record) => {
+    for (const field of operation.outputFields.filter((f) => !f.key.includes('[]') && !f.key.includes('__'))) {
+        const value = record[field.key];
+        if (value === null || value === undefined) continue;
+        assert.equal(typeof value, JS_TYPES[field.type] || (field.type ? 'string' : typeof value), `${key}.${field.key}`);
+    }
+};
+
+// Runs a search or action, and checks the types of what it returns.
+const step = async (name, inputData = {}) => {
+    const [group, key] = name.split('.');
+    const { operation } = App[group][key];
+    const result = await perform(operation, inputData);
+    for (const record of [result].flat()) assertTypes(key, operation, record);
+    return result;
+};
+const only = async (name, inputData) => (await step(name, inputData))[0];
+
 before(async () => {
     client = await import('netlicensing-client');
     admin = client.Context();
@@ -38,8 +58,12 @@ before(async () => {
     });
 });
 
-// Deleting the product also deletes its modules, templates, licensees and licenses.
-after(() => client.ProductService.delete(admin, id('P'), true));
+// Deleting the product also deletes its modules, templates, licensees and
+// licenses. This is the delete step, checked here as it has to run last.
+after(async () => {
+    assert.equal((await step('creates.delete_product', { number: id('P'), forceCascade: true })).deleted, true);
+    assert.deepEqual(await step('searches.find_product', { number: id('P') }), []);
+});
 
 describe(`live account, run ${run}`, () => {
     it('authenticates', async () => {
@@ -153,6 +177,182 @@ describe(`live account, run ${run}`, () => {
         } finally {
             if (data) await appTester(operation.performUnsubscribe, { authData, subscribeData: data });
             await ask(`/token/${uuid}`, 'DELETE');
+        }
+    });
+
+    it('updates a product with volume discounts and a custom property', async () => {
+        const updated = await step('creates.update_product', {
+            number: id('P'), description: 'Demo product', discount: ['100.00;EUR;10%'], customProperties: { demoRun: run },
+        });
+        assert.equal(updated.description, 'Demo product');
+        assert.equal(updated.demoRun, run);
+        assert.equal(updated.discounts[0].totalPrice, 100);
+        const found = await only('searches.find_products', { limit: 1000 });
+        assert.ok(found.results.some((r) => r.id === id('P')));
+    });
+
+    it('creates, finds, lists and updates a product module', async () => {
+        const created = await step('creates.create_product_module', {
+            productNumber: id('P'), number: id('F'), name: 'Floating', licensingModel: 'Floating', maxCheckoutValidity: 3600,
+        });
+        assert.equal(created.maxCheckoutValidity, 3600);
+        assert.equal((await only('searches.find_product_module', { number: id('F') })).name, 'Floating');
+        const list = await only('searches.find_product_modules', { productNumber: id('P') });
+        assert.ok(list.results.every((r) => r.productNumber === id('P')));
+        assert.equal((await step('creates.update_product_module', { number: id('F'), yellowThreshold: 50 })).yellowThreshold, 50);
+        const dropdown = await perform(App.triggers.product_module_list.operation);
+        assert.ok(dropdown.length > 0);
+    });
+
+    it('creates, finds, lists and updates a license template', async () => {
+        const created = await step('creates.create_license_template', {
+            productModuleNumber: id('F'), number: id('FT'), name: 'Two sessions', licenseType: 'FLOATING', maxSessions: 2, price: '0', currency: 'EUR',
+        });
+        assert.equal(created.maxSessions, 2);
+        assert.equal((await only('searches.find_license_template', { number: id('FT') })).licenseType, 'FLOATING');
+        const list = await only('searches.find_license_templates', { productModuleNumber: id('F') });
+        assert.deepEqual(list.results.map((r) => r.number), [id('FT')]);
+        assert.equal((await step('creates.update_license_template', { number: id('FT'), name: 'Sessions' })).name, 'Sessions');
+    });
+
+    it('checks a floating session out with module parameters', async () => {
+        await step('creates.create_license', {
+            licenseeNumber: id('C'), licenseTemplateNumber: id('FT'), number: id('FL'), active: true,
+        });
+        const result = await step('creates.validate_licensee', {
+            number: id('C'), moduleParameters: [{ productModuleNumber: id('F'), sessionId: run, action: 'checkOut' }],
+        });
+        assert.ok(result.modules.some((m) => m.productModuleNumber === id('F') && m.valid === true));
+    });
+
+    it('finds, lists, updates, deactivates and activates licenses and licensees', async () => {
+        assert.equal((await only('searches.find_license', { number: id('FL') })).licenseeNumber, id('C'));
+        const licenses = await only('searches.find_licenses', { licenseeNumber: id('C') });
+        assert.ok(licenses.results.every((r) => r.licenseeNumber === id('C')));
+        assert.equal((await step('creates.update_license', { number: id('FL'), name: 'Renamed' })).name, 'Renamed');
+        const licensees = await only('searches.find_licensees', { productNumber: id('P') });
+        assert.deepEqual(licensees.results.map((r) => r.number), [id('C')]);
+        assert.equal((await step('creates.update_licensee', { number: id('C'), aliases: `alias-${run}` })).id, id('C'));
+        for (const [kind, number] of [['license', id('FL')], ['licensee', id('C')]]) {
+            assert.equal((await step(`creates.deactivate_${kind}`, { number })).active, false);
+            assert.equal((await step(`creates.activate_${kind}`, { number })).active, true);
+        }
+    });
+
+    it('transfers the licenses of one licensee to another', async () => {
+        await step('creates.create_licensee', { productNumber: id('P'), number: id('C2') });
+        await step('creates.create_license', {
+            licenseeNumber: id('C2'), licenseTemplateNumber: id('T'), number: id('L2'), active: true,
+        });
+        await step('creates.update_licensee', { number: id('C2'), markedForTransfer: true });
+        assert.equal((await step('creates.transfer_licenses', { number: id('C'), sourceLicenseeNumber: id('C2') })).success, true);
+        assert.equal((await only('searches.find_license', { number: id('L2') })).licenseeNumber, id('C'));
+        assert.deepEqual(await step('searches.find_licensee', { number: id('C2') }), [], 'the source licensee is gone');
+    });
+
+    it('creates, finds, lists, updates, obtains and deletes a bundle', async () => {
+        await step('creates.create_bundle', {
+            number: id('B'), name: 'Bundle', licenseTemplateNumbers: [id('T')], price: '10', currency: 'EUR',
+        });
+        try {
+            assert.equal((await only('searches.find_bundle', { number: id('B') })).price, 10);
+            assert.ok((await only('searches.find_bundles', { limit: 1000 })).results.some((r) => r.id === id('B')));
+            assert.equal((await step('creates.update_bundle', { number: id('B'), description: 'Demo' })).description, 'Demo');
+            const obtained = await step('creates.obtain_bundle', { number: id('B'), licenseeNumber: id('C') });
+            assert.equal(obtained.count, 1);
+            assert.equal(obtained.licenses[0].licenseeNumber, id('C'));
+        } finally {
+            assert.equal((await step('creates.delete_bundle', { number: id('B') })).deleted, true);
+        }
+    });
+
+    it('creates, finds, lists and deletes a shop token', async () => {
+        const created = await step('creates.create_token', { tokenType: 'SHOP', licenseeNumber: id('C') });
+        try {
+            assert.match(created.shopURL, /^https:/);
+            assert.equal((await only('searches.find_token', { number: created.number })).tokenType, 'SHOP');
+            const list = await only('searches.find_tokens', { tokenType: 'SHOP', limit: 1000 });
+            assert.ok(list.results.every((r) => r.tokenType === 'SHOP'));
+        } finally {
+            await step('creates.delete_token', { number: created.number });
+        }
+    });
+
+    // Transactions cannot be deleted, so this only reads the ones NetLicensing
+    // made for the licenses above.
+    it('finds and lists transactions', async () => {
+        const list = await only('searches.find_transactions', { licenseeNumber: id('C') });
+        assert.ok(list, 'no transaction for the licensee');
+        const [first] = list.results;
+        assert.equal((await only('searches.find_transaction', { number: first.number })).id, first.number);
+    });
+
+    it('creates, finds, lists, updates and deletes a notification', async () => {
+        const created = await step('creates.create_notification', {
+            number: id('N'), name: 'Zapier demo', events: ['LICENSEE_CREATED', 'LICENSE_CREATED'], endpoint: 'https://example.com/zapier-demo',
+        });
+        try {
+            assert.equal(created.events, 'LICENSEE_CREATED,LICENSE_CREATED');
+            assert.equal((await only('searches.find_notification', { number: id('N') })).protocol, 'WEBHOOK');
+            assert.ok((await only('searches.find_notifications', {})).results.some((r) => r.id === id('N')));
+            assert.equal((await step('creates.update_notification', { number: id('N'), active: false })).active, false);
+        } finally {
+            await step('creates.delete_notification', { number: id('N') });
+        }
+    });
+
+    // Reading only: changing them would change how the account is paid.
+    it('finds and lists payment methods', async () => {
+        const { results } = await only('searches.find_payment_methods', {});
+        assert.equal((await only('searches.find_payment_method', { number: results[0].number })).id, results[0].number);
+    });
+
+    it('finds the reference lists and the report data', async () => {
+        for (const key of ['find_countries', 'find_currencies', 'find_license_types', 'find_licensing_models']) {
+            assert.ok((await only(`searches.${key}`)).count > 1, key);
+        }
+        assert.equal((await only('searches.find_countries', { match: 'de' })).results[0].isEu, true);
+        for (const reportName of ['requests-day', 'licenses-revenue-day', 'revenue-license-type']) {
+            const report = await only('searches.find_report', { reportName });
+            assert.ok(JSON.parse(report.series[0].data).length >= 0, reportName);
+        }
+    });
+
+    it('finds a pricing table and a promo code discount', async () => {
+        await step('creates.create_product_module', {
+            productNumber: id('P'),
+            number: id('PT'),
+            name: 'Pricing',
+            licensingModel: 'PricingTable',
+            customProperties: { skudef: JSON.stringify({ skudef: [{ number: 'FEATURE01', name: 'Feature 1', type: 'FEATURE' }] }) },
+        });
+        const table = await only('searches.find_pricing_table', { number: id('PT') });
+        assert.match(table.html, /</);
+        await step('creates.create_product_module', {
+            productNumber: id('P'), number: id('D'), name: 'Discounts', licensingModel: 'Discount',
+        });
+        await step('creates.create_license_template', {
+            productModuleNumber: id('D'), number: id('DT'), name: 'Promo', licenseType: 'FEATURE', promoCode: `ZD${run}`, discountType: 'PERCENT', discountAmount: 10,
+        });
+        const discount = await only('searches.find_promo_discount', { number: id('P'), promoCode: `ZD${run}` });
+        assert.equal(discount.discountAmount, 10);
+    });
+
+    it('registers and removes the webhooks of all four events, and lists samples', async () => {
+        for (const key of ['license_created', 'licensee_created', 'transaction_processed', 'warning_level_changed']) {
+            const { operation } = App.triggers[key];
+            const data = await appTester(operation.performSubscribe, { authData, targetUrl: 'https://example.com/zapier-demo' });
+            await appTester(operation.performUnsubscribe, { authData, subscribeData: data });
+            const samples = await appTester(operation.performList, { authData });
+            for (const record of samples.slice(0, 5)) assertTypes(key, operation, record);
+        }
+    });
+
+    it('deletes a license, a template, a module and a licensee', async () => {
+        await step('creates.create_licensee', { productNumber: id('P'), number: id('C3') });
+        for (const [kind, number] of [['license', id('FL')], ['licensee', id('C3')], ['license_template', id('DT')], ['product_module', id('D')]]) {
+            assert.equal((await step(`creates.delete_${kind}`, { number, forceCascade: true })).deleted, true);
+            assert.deepEqual(await step(`searches.find_${kind}`, { number }), []);
         }
     });
 

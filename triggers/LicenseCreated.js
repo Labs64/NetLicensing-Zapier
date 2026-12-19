@@ -1,5 +1,5 @@
 const webhook = require('../lib/webhook');
-const { sample, outputFields } = require('../lib/license');
+const license = require('../lib/license');
 
 module.exports = {
     key: 'license_created',
@@ -8,11 +8,10 @@ module.exports = {
     operation: {
         ...webhook({
             event: 'LICENSE_CREATED',
-            type: 'License',
-            outputFields,
+            resource: license,
             missing: 'NetLicensing did not say which license was created. This happens when the license template has no price: give it one, 0 is enough.',
         }),
-        sample,
-        outputFields,
+        sample: license.sample,
+        outputFields: license.outputFields,
     },
 };

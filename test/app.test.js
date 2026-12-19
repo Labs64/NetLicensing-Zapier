@@ -36,15 +36,15 @@ afterEach(() => {
 
 describe('keys stored in users\' Zaps', () => {
     it('keeps the keys of the published version', () => {
-        assert.deepEqual(Object.keys(App.triggers), [
-            'new_product', 'new_licensee', 'licensee_created', 'license_created', 'license_template', 'license',
-        ]);
-        assert.deepEqual(Object.keys(App.searches), ['find_product', 'find_licensee']);
-        assert.deepEqual(Object.keys(App.searchOrCreates), ['find_product', 'find_licensee']);
-        assert.deepEqual(Object.keys(App.creates), [
-            'create_product', 'create_licensee', 'create_license',
-            'validate_licensee', 'set_licensee_active', 'set_license_active',
-        ]);
+        const published = {
+            triggers: ['new_product', 'new_licensee', 'licensee_created', 'license_created', 'license_template', 'license'],
+            searches: ['find_product', 'find_licensee'],
+            searchOrCreates: ['find_product', 'find_licensee'],
+            creates: ['create_product', 'create_licensee', 'create_license', 'validate_licensee', 'set_licensee_active', 'set_license_active'],
+        };
+        for (const [group, keys] of Object.entries(published)) {
+            for (const key of keys) assert.ok(key in App[group], `${group}.${key}`);
+        }
     });
 });
 
@@ -337,8 +337,8 @@ describe('webhook triggers', () => {
         assert.equal((await appTester(hook('license_created').performList, { authData })).length, 1);
     });
 
-    it('are next to the polling New Licensee in the editor', () => {
-        assert.equal(App.triggers.new_licensee.display.hidden, undefined);
+    it('replace the polling New Licensee and New Product in the editor', () => {
+        for (const key of ['new_licensee', 'new_product']) assert.equal(App.triggers[key].display.hidden, true, key);
     });
 });
 
@@ -519,7 +519,10 @@ describe('dropdown entries', () => {
 
     it('are what every dropdown shows', () => {
         const fields = [...Object.values(App.creates), ...Object.values(App.searches)].flatMap((entry) => entry.operation.inputFields);
-        for (const field of fields.filter((f) => f.dynamic)) assert.match(field.dynamic, /\.number\.label$/, field.key);
+        // A licensing model has a name and no number.
+        for (const field of fields.filter((f) => f.dynamic)) {
+            assert.match(field.dynamic, /\.number\.label$|^licensing_model_list\.name\.label$/, field.key);
+        }
     });
 });
 
@@ -634,12 +637,5 @@ describe('the client outside an operation', () => {
         assert.equal(result.name, 'x');
         api().delete(`${BASE}/notification/N1`).query(true).reply(204, '');
         assert.deepEqual(await appTester(App.triggers.licensee_created.operation.performUnsubscribe, { authData, subscribeData: { number: 'N1' } }), {});
-    });
-});
-
-describe('a validated module without kept values', () => {
-    it('stays as the client read it', () => {
-        const { asSentModules } = require('../lib/netlicensing');
-        assert.deepEqual(asSentModules([{ productModuleNumber: 7, valid: true }]), [{ productModuleNumber: 7, valid: true }]);
     });
 });

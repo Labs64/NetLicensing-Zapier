@@ -8,6 +8,8 @@ const licenseeCreated = require('./triggers/LicenseeCreated');
 const licenseCreated = require('./triggers/LicenseCreated');
 const licenseTemplate = require('./triggers/LicenseTemplate');
 const license = require('./triggers/License');
+const transactionProcessed = require('./triggers/TransactionProcessed');
+const warningLevelChanged = require('./triggers/WarningLevelChanged');
 const findProduct = require('./searches/FindProduct');
 const findLicensee = require('./searches/FindLicensee');
 const createProduct = require('./creates/CreateProduct');
@@ -17,6 +19,23 @@ const createLicense = require('./creates/CreateLicense');
 const validateLicensee = require('./creates/ValidateLicensee');
 const setLicenseeActive = require('./creates/SetLicenseeActive');
 const setLicenseActive = require('./creates/SetLicenseActive');
+
+// The other steps of each NetLicensing service.
+const resources = [
+    require('./resources/product'),
+    require('./resources/productModule'),
+    require('./resources/licenseTemplate'),
+    require('./resources/licensee'),
+    require('./resources/license'),
+    require('./resources/bundle'),
+    require('./resources/token'),
+    require('./resources/transaction'),
+    require('./resources/notification'),
+    require('./resources/paymentMethod'),
+    require('./resources/report'),
+    require('./resources/utility'),
+];
+const stepsOf = (kind) => resources.flatMap((resource) => resource[kind]);
 
 const byKey = (...items) => Object.fromEntries(items.map((item) => [item.key, item]));
 
@@ -39,8 +58,18 @@ module.exports = {
     // fields out of requests.
     flags: { cleanInputData: false },
     authentication,
-    triggers: byKey(newProduct, newLicensee, licenseeCreated, licenseCreated, licenseTemplate, license),
-    searches: byKey(findProduct, findLicensee),
+    triggers: byKey(
+        newProduct,
+        newLicensee,
+        licenseeCreated,
+        licenseCreated,
+        licenseTemplate,
+        license,
+        transactionProcessed,
+        warningLevelChanged,
+        ...stepsOf('triggers'),
+    ),
+    searches: byKey(findProduct, findLicensee, ...stepsOf('searches')),
     creates: byKey(
         createProduct,
         createLicensee,
@@ -48,6 +77,7 @@ module.exports = {
         validateLicensee,
         setLicenseeActive,
         setLicenseActive,
+        ...stepsOf('creates'),
     ),
     searchOrCreates: byKey(
         findOrCreate(findProduct, createProduct),
