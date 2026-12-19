@@ -348,6 +348,30 @@ describe(`live account, run ${run}`, () => {
         assert.equal(await find(`Nobody ${run}`), undefined);
     });
 
+    it('finds nothing under a number that does not exist, or that matches nothing', async () => {
+        const none = `NONE-${run}`;
+        assert.deepEqual(await step('searches.find_licenses', { licenseeNumber: none }), []);
+        assert.deepEqual(await step('searches.find_pricing_table', { number: none }), []);
+        assert.deepEqual(await step('searches.find_pricing_table', { number: id('F') }), []);
+        assert.deepEqual(await step('searches.find_payment_method', { number: 'STRIPE_OLD' }), []);
+    });
+
+    it('matches a custom filter with the values a step returns', async () => {
+        const template = await only('searches.find_license_template', { number: id('T') });
+        const { results } = await only('searches.find_license_templates', {
+            productModuleNumber: template.productModuleNumber, customFilters: { id: template.id, price: String(template.price) },
+        });
+        assert.deepEqual(results.map((r) => r.number), [id('T')]);
+    });
+
+    it('fills the Product and Licensee dropdowns a page at a time, without API Keys in the token one', async () => {
+        for (const key of ['new_product', 'new_licensee']) {
+            const records = await appTester(App.triggers[key].operation.perform, { authData, meta: { isFillingDynamicDropdown: true, page: 0 } });
+            assert.ok(records.length > 0 && records.length <= 100, key);
+        }
+        assert.ok((await perform(App.triggers.token_list.operation)).every((r) => r.tokenType !== 'APIKEY'));
+    });
+
     it('finds no discount for a promo code that does not exist', async () => {
         assert.deepEqual(await step('searches.find_promo_discount', { number: id('P'), promoCode: `NONE${run}` }), []);
     });

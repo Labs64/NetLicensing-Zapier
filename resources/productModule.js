@@ -1,7 +1,7 @@
 const productModule = require('../lib/productModule');
 const utility = require('../lib/utility');
 const steps = require('../lib/steps');
-const { InputError, assertSafeNumber, call, listPage, withLabel } = require('../lib/netlicensing');
+const { assertSafeNumber, call, listPage, withLabel } = require('../lib/netlicensing');
 
 const findPricingTable = steps.step(
     'find_pricing_table',
@@ -18,8 +18,9 @@ const findPricingTable = steps.step(
             return [{ id: number, productModuleNumber: number, html }];
         } catch (error) {
             // The body of this answer is not JSON, so say what it usually means.
+            // No such module, or one with another model: the search finds nothing.
             if (![400, 404].includes(error.response?.status)) throw error;
-            throw new InputError('No pricing table: the product module must exist and use the PricingTable model.', 'NoPricingTable');
+            return [];
         }
     },
 );

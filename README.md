@@ -86,9 +86,11 @@ These cover the operations of the [REST API](https://netlicensing.io/wiki/restfu
 
 ### Lists
 
-A search that returns several entries gives Zapier one record: `count`, and `results` with a line per entry. It returns up to **Limit** entries (100 by default, at most 1,000), one API call per 100.
+A search that returns several entries gives Zapier one record: `count`, and `results` with a line per entry. It returns up to **Limit** entries (100 by default, at most 1,000), one API call per 100. A search that finds nothing returns nothing, also under a number that does not exist.
 
-**Custom Filters** keep the entries whose property has exactly that value, for example `name` or `active`. NetLicensing ignores many such filters, so the app compares the entries itself: a search may read your whole list, and stops with an error above 10,000 entries.
+If you fill **Licensee Number**, **Product Number** or another field that narrows a search from an earlier step, and that step gives nothing, the search stops with an error instead of returning everything.
+
+**Custom Filters** keep the entries whose property has exactly that value, as a step returns it: for example `name`, `active`, or `price` as `10`. NetLicensing ignores many such filters, so the app compares the entries itself: a search may read your whole list, and stops with an error above 10,000 entries.
 
 ### Licensees and licenses
 
@@ -113,7 +115,7 @@ A validation can change data: depending on the licensing model it starts a trial
 - A Yes or No field also takes `true`, `false`, `yes`, `no`, `1` or `0` from a previous step. Any other value stops the action, because NetLicensing would store it as No.
 - **Delete** cannot be undone. **Force Cascade** also deletes everything that depends on the entry.
 - Transactions cannot be deleted.
-- The number of an API Key token is the key itself. **Create Token** and **Find Token** return it, and Zapier keeps it in the Zap history. **Find Tokens** shows only its last four characters: to delete such a token, pick it in the list of **Delete Token**.
+- The number of an API Key token is the key itself. **Create Token** and **Find Token** return it, and Zapier keeps it in the Zap history. **Find Tokens** shows only its last four characters, and the list of **Delete Token** leaves such tokens out: to delete one, enter its number.
 - A payment method returns its number, whether it is active and the PayPal subject. Its other properties, among them the keys of your payment provider, are left out.
 - NetLicensing needs a `skudef` custom property on a product module with the Pricing Table model.
 - **Update** changes only the fields you fill in. To clear a custom property, give it an empty value.
