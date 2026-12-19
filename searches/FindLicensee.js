@@ -11,7 +11,9 @@ const perform = (z, bundle) => call(z, bundle, async (api) => {
     if (!email) throw new z.errors.Error('Enter a Licensee Number or an Email.', 'MissingInput', 400);
     // The API ignores a filter by email, so read the list and compare here.
     const licensees = await listAll(api, licensee, 'Search by Licensee Number instead.');
-    return ofProduct(licensees.filter((found) => found.email?.trim().toLowerCase() === email));
+    // Some licensees hold the address as "eMail".
+    const addresses = (found) => [found.email, found.eMail].map((value) => String(value ?? '').trim().toLowerCase());
+    return ofProduct(licensees.filter((found) => addresses(found).includes(email)));
 });
 
 module.exports = {

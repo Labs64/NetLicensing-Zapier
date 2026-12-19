@@ -67,7 +67,11 @@ after(async () => {
 
 describe(`live account, run ${run}`, () => {
     it('authenticates', async () => {
-        assert.deepEqual(await appTester(App.authentication.test, { authData }), { connected: true, account: 'VDEMO' });
+        const { connected, account } = await appTester(App.authentication.test, { authData });
+        assert.equal(connected, true);
+        // A key of your own connects your vendor, not the demo one.
+        if (apiKey) assert.ok(account);
+        else assert.equal(account, 'VDEMO');
     });
 
     it('does not find a product that does not exist yet', async () => {
@@ -336,6 +340,37 @@ describe(`live account, run ${run}`, () => {
         });
         const discount = await only('searches.find_promo_discount', { number: id('P'), promoCode: `ZD${run}` });
         assert.equal(discount.discountAmount, 10);
+    });
+
+    it('keeps only the entries a custom filter matches', async () => {
+        const find = async (name) => (await perform(App.searches.find_licensees.operation, { customFilters: { name } }))[0];
+        assert.ok((await find('Demo customer')).results.every((r) => r.name === 'Demo customer'));
+        assert.equal(await find(`Nobody ${run}`), undefined);
+    });
+
+    it('finds no discount for a promo code that does not exist', async () => {
+        assert.deepEqual(await step('searches.find_promo_discount', { number: id('P'), promoCode: `NONE${run}` }), []);
+    });
+
+    it('counts a Multi-Feature module only with a licensed feature', async () => {
+        await step('creates.create_product', { number: id('MFP'), name: 'Zapier demo features', version: '1.0', active: true });
+        try {
+            await step('creates.create_product_module', {
+                productNumber: id('MFP'), number: id('MFM'), name: 'Features', licensingModel: 'MultiFeature',
+            });
+            await step('creates.create_license_template', {
+                productModuleNumber: id('MFM'), number: id('MFT'), name: 'Feature', licenseType: 'FEATURE', price: '0', currency: 'EUR',
+            });
+            await step('creates.create_licensee', { productNumber: id('MFP'), number: id('MFC') });
+            const without = await step('creates.validate_licensee', { number: id('MFC') });
+            assert.equal(without.modules[0].valid, true);
+            assert.deepEqual([without.anyValid, without.allValid], [false, false]);
+            await step('creates.create_license', { licenseeNumber: id('MFC'), licenseTemplateNumber: id('MFT'), number: id('MFL'), active: true });
+            const licensed = await step('creates.validate_licensee', { number: id('MFC') });
+            assert.deepEqual([licensed.anyValid, licensed.allValid], [true, true]);
+        } finally {
+            await step('creates.delete_product', { number: id('MFP'), forceCascade: true });
+        }
     });
 
     it('registers and removes the webhooks of all four events, and lists samples', async () => {

@@ -65,6 +65,10 @@ Versions stay on `0.x`: Zapier migrates users only within one major version.
    commits the version, tags it and creates a GitHub pre-release. Nothing changes
    for users.
 
+   The workflow installs the Zapier CLI of the `zapier-platform-core` version,
+   and only packages published at least a week earlier: right after upgrading
+   the core, wait that long.
+
    Write the release notes in **New**, **Fixed** and **Behaviour change**: they
    are the only copy. The form on GitHub takes one line, so for more use:
 

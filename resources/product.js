@@ -1,7 +1,7 @@
 const product = require('../lib/product');
 const licenseTemplate = require('../lib/licenseTemplate');
 const steps = require('../lib/steps');
-const { assertSafeNumber, recordsOf } = require('../lib/netlicensing');
+const { assertSafeNumber, recordsOf, isNotFound } = require('../lib/netlicensing');
 
 const findPromoDiscount = steps.step(
     'find_promo_discount',
@@ -20,8 +20,14 @@ const findPromoDiscount = steps.step(
     async (api, { number, promoCode, cartTotal }) => {
         assertSafeNumber(number, 'Product Number');
         assertSafeNumber(promoCode, 'Promo Code');
-        const body = await api.send('post', `product/${number}/discount/${promoCode}/resolve`, cartTotal ? { cartTotal } : {});
-        return recordsOf(licenseTemplate, body);
+        try {
+            const body = await api.send('post', `product/${number}/discount/${promoCode}/resolve`, cartTotal ? { cartTotal } : {});
+            return recordsOf(licenseTemplate, body);
+        } catch (error) {
+            // No such product or code: a search that finds nothing.
+            if (isNotFound(error)) return [];
+            throw error;
+        }
     },
 );
 

@@ -639,3 +639,286 @@ describe('the client outside an operation', () => {
         assert.deepEqual(await appTester(App.triggers.licensee_created.operation.performUnsubscribe, { authData, subscribeData: { number: 'N1' } }), {});
     });
 });
+
+describe('payment provider credentials', () => {
+    const stripe = item('PaymentMethod', {
+        number: 'STRIPE',
+        active: 'true',
+        'paypal.subject': 'me@example.com',
+        'stripe.accessToken': 'sk-fake',
+        'stripe.refreshToken': 'rt-fake',
+        'stripe.publishableKey': 'pk-fake',
+    });
+    const steps = [
+        ['searches', 'find_payment_method', 'get'],
+        ['searches', 'find_payment_methods', 'get'],
+        ['triggers', 'payment_method_list', 'get'],
+        ['creates', 'update_payment_method', 'post'],
+    ];
+    for (const [group, key, method] of steps) {
+        it(`${key} returns only the fields it declares`, async () => {
+            api()[method](/paymentmethod/).reply(200, page([stripe]));
+            const result = await run(App[group][key].operation, { number: 'STRIPE', active: 'true' });
+            const text = JSON.stringify(result);
+            for (const secret of ['sk-fake', 'rt-fake', 'pk-fake']) assert.ok(!text.includes(secret), secret);
+            const record = [result].flat()[0];
+            const method1 = record.results?.[0] || record;
+            assert.deepEqual([method1.number, method1.active, method1.paypalSubject], ['STRIPE', true, 'me@example.com']);
+        });
+    }
+});
+
+describe('a Multi-Feature module', () => {
+    const feature = (name, valid) => ({ name, list: [], property: [{ name: 'valid', value: valid }] });
+    const validation = (number, licensingModel, features = []) => ({
+        type: 'ProductModuleValidation',
+        list: features,
+        property: Object.entries({ productModuleNumber: number, licensingModel, valid: 'true' })
+            .map(([name, value]) => ({ name, value })),
+    });
+    const validate = async (...modules) => {
+        api().post(`${BASE}/licensee/C1/validate`).reply(200, page(modules));
+        const result = await run(App.creates.validate_licensee.operation, { number: 'C1' });
+        return [result.anyValid, result.allValid, result.modules.map((module) => module.valid)];
+    };
+
+    // NetLicensing says the module is valid even when no feature of it is.
+    it('does not count without a licensed feature', async () => {
+        const module = validation('M1', 'MultiFeature', [feature('A', 'false'), feature('B', 'false')]);
+        assert.deepEqual(await validate(module), [false, false, [true]]);
+    });
+
+    it('does not count without features', async () => {
+        assert.deepEqual(await validate(validation('M1', 'MultiFeature')), [false, false, [true]]);
+    });
+
+    it('counts with one licensed feature', async () => {
+        const module = validation('M1', 'MultiFeature', [feature('A', 'false'), feature('B', 'true')]);
+        assert.deepEqual(await validate(module), [true, true, [true]]);
+    });
+
+    it('leaves other modules as they are', async () => {
+        const unlicensed = validation('M1', 'MultiFeature', [feature('A', 'false')]);
+        assert.deepEqual(await validate(unlicensed, validation('M2', 'Subscription')), [true, false, [true, true]]);
+    });
+});
+
+describe('a promo code', () => {
+    const find = () => run(App.searches.find_promo_discount.operation, { number: 'P1', promoCode: 'NOPE' });
+
+    it('that does not exist finds nothing', async () => {
+        api().post(`${BASE}/product/P1/discount/NOPE/resolve`).reply(400, failure('NotFoundException', 'Requested discount does not exist.'));
+        assert.deepEqual(await find(), []);
+    });
+
+    it('still reports other errors', async () => {
+        api().post(`${BASE}/product/P1/discount/NOPE/resolve`).reply(400, failure('BadRequestException', 'Broken.'));
+        await assert.rejects(find(), /Broken/);
+    });
+});
+
+describe('custom filters', () => {
+    const licensees = [
+        item('Licensee', { number: 'A', name: 'Ann', active: 'true' }),
+        item('Licensee', { number: 'B', name: 'Bob', active: 'false' }),
+        item('Licensee', { number: 'C', active: 'true' }),
+    ];
+    const list = (filter, items, index = 0, pages = 1) => api().get(`${BASE}/licensee`).query({ filter }).reply(200, page(items, index, pages));
+    const find = (inputData) => run(App.searches.find_licensees.operation, inputData);
+    const ids = (result) => result.flatMap((record) => record.results.map((found) => found.id));
+
+    // NetLicensing ignores filters it does not know and returns everything.
+    it('keep only the entries that have that value, and are not sent', async () => {
+        list('page=0;items=100', licensees);
+        assert.deepEqual(ids(await find({ customFilters: { name: 'Ann' } })), ['A']);
+    });
+
+    it('read Yes and No as NetLicensing writes them', async () => {
+        list('page=0;items=100', licensees);
+        assert.deepEqual(ids(await find({ customFilters: { active: 'No' } })), ['B']);
+    });
+
+    it('find nothing for an empty value or a property no entry has', async () => {
+        for (const customFilters of [{ name: '' }, { name: null }, { nickname: 'Ann' }]) {
+            list('page=0;items=100', licensees);
+            assert.deepEqual(await find({ customFilters }), []);
+        }
+    });
+
+    it('keep the filters of the step, and read further pages', async () => {
+        list('productNumber=P1;page=0;items=100', licensees.slice(0, 1), 0, 2);
+        list('productNumber=P1;page=1;items=100', licensees.slice(1, 2), 1, 2);
+        assert.deepEqual(ids(await find({ productNumber: 'P1', customFilters: { name: 'Bob' } })), ['B']);
+    });
+
+    it('refuse a list too long to search', async () => {
+        list('page=0;items=100', licensees, 0, 101);
+        await assert.rejects(find({ customFilters: { name: 'Zoe' } }), /more than 10000 entries/);
+    });
+});
+
+describe('a long list', () => {
+    const pages = () => {
+        const seen = { requested: [], open: 0, most: 0 };
+        api().get(`${BASE}/product`).query(true).times(10).optionally().reply(async (request) => {
+            const index = Number(new URL(request.url).searchParams.get('filter').match(/page=(\d+)/)[1]);
+            seen.requested.push(index);
+            seen.open += 1;
+            seen.most = Math.max(seen.most, seen.open);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            seen.open -= 1;
+            return [200, page(Array.from({ length: 100 }, (unused, row) => item('Product', { number: `P${index}-${row}` })), index, 10)];
+        });
+        return seen;
+    };
+
+    it('is read several pages at a time, in order', async () => {
+        const seen = pages();
+        const [{ results }] = await run(App.searches.find_products.operation, { limit: 1000 });
+        assert.equal(results.length, 1000);
+        assert.deepEqual([results[0].id, results[999].id], ['P0-0', 'P9-99']);
+        assert.ok(seen.most > 1 && seen.most <= 5, `${seen.most} at once`);
+    });
+
+    it('reads no more pages than the Limit needs', async () => {
+        const seen = pages();
+        const [{ results }] = await run(App.searches.find_products.operation, { limit: 250 });
+        assert.equal(results.length, 250);
+        assert.deepEqual([...seen.requested].sort(), [0, 1, 2]);
+    });
+});
+
+describe('token secrets', () => {
+    const key = '11111111-2222-3333-4444-555555551234';
+    const tokens = [
+        item('Token', { number: key, tokenType: 'APIKEY', privateKey: 'fake-private' }),
+        item('Token', { number: 'SHOPTOKEN1', tokenType: 'SHOP', shopURL: 'https://go.netlicensing.io/shop/v2/?shoptoken=SHOPTOKEN1' }),
+    ];
+
+    it('Find Tokens shows only the end of an API Key', async () => {
+        api().get(`${BASE}/token`).query(true).reply(200, page(tokens));
+        const result = await run(App.searches.find_tokens.operation);
+        const [apiKey, shop] = result[0].results;
+        assert.deepEqual([apiKey.id, apiKey.number, shop.number], ['...1234', '...1234', 'SHOPTOKEN1']);
+        assert.ok(!JSON.stringify(result).includes(key));
+        assert.ok(!JSON.stringify(result).includes('fake-private'));
+    });
+
+    for (const [what, operation, method] of [
+        ['Find Token', App.searches.find_token.operation, 'get'],
+        ['Create Token', App.creates.create_token.operation, 'post'],
+        ['the dropdown', App.triggers.token_list.operation, 'get'],
+    ]) {
+        it(`${what} keeps the number, and no private key`, async () => {
+            api()[method](/token/).reply(200, page(tokens.slice(0, 1)));
+            const result = await run(operation, { number: key, tokenType: 'APIKEY' });
+            assert.equal([result].flat()[0].number, key);
+            assert.ok(!JSON.stringify(result).includes('fake-private'));
+        });
+    }
+});
+
+describe('webhook addresses of others', () => {
+    const endpointOf = async (endpoint) => {
+        api().get(`${BASE}/notification/N1`).reply(200, page([item('Notification', { number: 'N1', name: 'x', endpoint })]));
+        return (await run(App.searches.find_notification.operation, { number: 'N1' }))[0].endpoint;
+    };
+
+    it('hides Make addresses, which are all it takes to call them', async () => {
+        for (const host of ['hook.eu1.make.com', 'hook.integromat.com', 'hook.eu1.make.celonis.com']) {
+            assert.equal(await endpointOf(`https://${host}/abc123`), `https://${host}/***`);
+        }
+    });
+
+    it('leaves other addresses alone', async () => {
+        for (const endpoint of ['https://example.com/make.com/abc', 'https://notmake.com/abc', 'not an address']) {
+            assert.equal(await endpointOf(endpoint), endpoint);
+        }
+    });
+});
+
+describe('a licensee that stores eMail', () => {
+    it('is found by email', async () => {
+        api().get(`${BASE}/licensee`).query(true).reply(200, page([item('Licensee', { number: 'C1', eMail: 'Ann@Example.com ' })]));
+        const [found] = await run(App.searches.find_licensee.operation, { email: 'ann@example.com' });
+        assert.equal(found.id, 'C1');
+    });
+});
+
+describe('warning levels', () => {
+    const { operation } = App.triggers.warning_level_changed;
+    const summary = (red = [], yellow = [], green = []) => JSON.stringify({ RED: red, YELLOW: yellow, GREEN: green });
+
+    it('are the ones of the licensee, not the ones the caller claims', async () => {
+        api().get(`${BASE}/licensee/C1`).reply(200, page([item('Licensee', { number: 'C1', warningLevelSummary: summary([], ['M1']) })]));
+        const cleanedRequest = {
+            entities: {
+                Event: [{ name: 'WARNING_LEVEL_CHANGED' }],
+                Licensee: [{ number: 'C1' }],
+                ProductModuleValidation: [
+                    { productModuleNumber: 'M1', warningLevel: 'RED' }, { productModuleNumber: 'M9', warningLevel: 'RED' },
+                ],
+            },
+        };
+        const [record] = await appTester(operation.perform, { authData, cleanedRequest });
+        assert.deepEqual(record.modules, [{ productModuleNumber: 'M1', warningLevel: 'YELLOW' }]);
+    });
+
+    it('cope with a payload without modules, and a summary without every level', async () => {
+        api().get(`${BASE}/licensee/C1`).times(2)
+            .reply(200, page([item('Licensee', { number: 'C1', warningLevelSummary: '{"RED":["M1"]}' })]));
+        const changed = async (modules) => {
+            const cleanedRequest = { entities: { Event: [{ name: 'WARNING_LEVEL_CHANGED' }], Licensee: [{ number: 'C1' }], ...modules } };
+            return (await appTester(operation.perform, { authData, cleanedRequest }))[0].modules;
+        };
+        assert.deepEqual(await changed({}), []);
+        assert.deepEqual(
+            await changed({ ProductModuleValidation: [{ productModuleNumber: 'M1' }] }),
+            [{ productModuleNumber: 'M1', warningLevel: 'RED' }],
+        );
+    });
+
+    it('give the test records modules, the ones with warnings first', async () => {
+        api().get(`${BASE}/licensee`).query(true).reply(200, page([
+            item('Licensee', { number: 'C1' }),
+            item('Licensee', { number: 'C2', warningLevelSummary: 'not JSON' }),
+            item('Licensee', { number: 'C3', warningLevelSummary: summary([], [], ['M2']) }),
+            item('Licensee', { number: 'C4', warningLevelSummary: summary(['M1'], [], ['M2']) }),
+        ]));
+        const records = await appTester(operation.performList, { authData });
+        assert.deepEqual(records.map((record) => record.number), ['C4', 'C3', 'C1', 'C2']);
+        assert.deepEqual(records[0].modules, [
+            { productModuleNumber: 'M1', warningLevel: 'RED' }, { productModuleNumber: 'M2', warningLevel: 'GREEN' },
+        ]);
+        assert.deepEqual(records[3].modules, []);
+    });
+});
+
+describe('the NetLicensing schema', () => {
+    it('allows lists inside lists, which are kept', async () => {
+        const nested = {
+            ...item('Product', { number: 'P1' }),
+            list: [{
+                name: 'discount',
+                property: [{ name: 'totalPrice', value: '100' }],
+                list: [{ name: 'tier', property: [{ name: 'quantity', value: '2' }], list: [] }],
+            }],
+        };
+        api().get(`${BASE}/product/P1`).reply(200, page([nested]));
+        const [product] = await run(App.searches.find_product.operation, { number: 'P1' });
+        assert.deepEqual(product.discounts, [{ totalPrice: 100, tier: [{ quantity: 2 }] }]);
+    });
+
+    for (const [type, path, key, input] of [
+        ['Product', 'product', 'find_product', 'P1'],
+        ['Licensee', 'licensee', 'find_licensee', 'C1'],
+        ['Transaction', 'transaction', 'find_transaction', 'R1'],
+    ]) {
+        it(`gives ${type} the inUse flag the API describes`, async () => {
+            api().get(`${BASE}/${path}/${input}`).reply(200, page([item(type, { number: input, inUse: 'true' })]));
+            const { operation } = App.searches[key];
+            assert.equal((await run(operation, { number: input }))[0].inUse, true);
+            assert.ok(operation.outputFields.some((field) => field.key === 'inUse' && field.type === 'boolean'));
+        });
+    }
+});

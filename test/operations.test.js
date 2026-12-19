@@ -220,11 +220,9 @@ describe('lists', () => {
         assert.equal(result[0].count, 150);
     });
 
-    it('passes custom filters on, and refuses a ";" that would widen them', async () => {
-        const { sent } = await run('searches.find_licenses', { licenseeNumber: 'C1', customFilters: { active: 'true' } }, { reply: page([]) });
-        assert.equal(sent[0].query.filter, 'active=true;licenseeNumber=C1;page=0;items=100');
-        await assert.rejects(run('searches.find_licenses', { customFilters: { number: 'x;licenseeNumber=C2' } }, { reply: page([]) }), /must not contain/);
-        await assert.rejects(run('searches.find_licenses', { customFilters: { 'a=b': '1' } }, { reply: page([]) }), /must not contain/);
+    it('keeps a ";" from widening a filter', async () => {
+        const reply = page([]);
+        await assert.rejects(run('searches.find_licenses', { licenseeNumber: 'C1;licenseeNumber=C2' }, { reply }), /must not contain/);
     });
 });
 
@@ -430,8 +428,8 @@ describe('input NetLicensing cannot use', () => {
         await assert.rejects(validate({ productModuleNumber: 'M1', usedQuantity: 1, reserveQuantity: 2 }), /not both/);
     });
 
-    it('is a Limit that is not a whole number from 1 to 10000', async () => {
-        for (const limit of [-1, 1.5, 10001, 'ten']) {
+    it('is a Limit that is not a whole number from 1 to 1000', async () => {
+        for (const limit of [-1, 1.5, 1001, 'ten']) {
             await assert.rejects(run('searches.find_products', { limit }), /Set the Limit/, String(limit));
         }
     });

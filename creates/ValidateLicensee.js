@@ -5,10 +5,10 @@ const { customProperties } = require('../lib/steps');
 
 const fields = [
     {
-        key: 'productNumber', label: 'Product Number', type: 'string', dynamic: 'new_product.number.label', helpText: 'Lets NetLicensing create an unknown licensee for this product, if the product allows it.',
+        key: 'productNumber', label: 'Product Number', type: 'string', dynamic: 'new_product.number.label', helpText: 'Lets NetLicensing create an unknown licensee for this product, if the product allows it, also in a Dry Run.',
     },
     {
-        key: 'dryRun', label: 'Dry Run', type: 'boolean', helpText: 'Checks without saving anything: no trial starts, and no session or quota is used.',
+        key: 'dryRun', label: 'Dry Run', type: 'boolean', helpText: 'Checks without starting trials or using sessions or quota. An unknown licensee is still created if Product Number allows it: leave that empty to save nothing.',
     },
     {
         key: 'licenseeName', label: 'Licensee Name', type: 'string', helpText: 'Name of a licensee that this call creates.',
@@ -58,6 +58,11 @@ const moduleParams = (rows = []) => Object.fromEntries(
         }),
 );
 
+// NetLicensing calls a Multi-Feature module valid even when no feature of it
+// is, so such a module counts only with a licensed feature.
+const isLicensed = (module) => module.valid === true && (module.licensingModel !== 'MultiFeature'
+    || Object.values(module).filter(Array.isArray).flat().some((feature) => feature.valid === true));
+
 const perform = (z, bundle) => call(z, bundle, async (api) => {
     const { number } = bundle.inputData;
     assertSafeNumber(number);
@@ -72,8 +77,8 @@ const perform = (z, bundle) => call(z, bundle, async (api) => {
     return {
         id: number,
         licenseeNumber: number,
-        anyValid: modules.some((module) => module.valid === true),
-        allValid: modules.length > 0 && modules.every((module) => module.valid === true),
+        anyValid: modules.some(isLicensed),
+        allValid: modules.length > 0 && modules.every(isLicensed),
         ttl: body.ttl ? new Date(body.ttl).toISOString() : undefined,
         modules,
     };
