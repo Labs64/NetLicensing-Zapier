@@ -42,14 +42,26 @@ describe('the version of a release', () => {
 describe('the release workflow', () => {
     const workflow = read('.github/workflows/zapier-release.yml');
 
+    const upload = 'zapier-platform" push';
+
+    it('installs the CLI before the deploy key is there, and runs no install scripts', () => {
+        const [before, after] = workflow.split('ZAPIER_DEPLOY_KEY: $');
+        assert.match(before, /npm install --prefix "\$RUNNER_TEMP\/zapier-cli" --ignore-scripts/);
+        assert.match(before, /--before=/);
+        assert.doesNotMatch(workflow, /npm run zapier:push|npx /);
+        assert.match(workflow, /npm_config_ignore_scripts: 'true'/);
+        assert.equal(workflow.split('ZAPIER_DEPLOY_KEY }}').length, 2, 'the key is set for one step');
+        assert.ok(after);
+    });
+
     it('decides the version before it uploads', () => {
         const at = (text) => workflow.indexOf(text);
         assert.ok(at('scripts/release-version.js') > 0);
-        assert.ok(at('scripts/release-version.js') < at('npm run zapier:push'));
+        assert.ok(at('scripts/release-version.js') < at(upload));
     });
 
     it('commits and tags only after the upload', () => {
-        assert.ok(workflow.indexOf('git push --atomic') > workflow.indexOf('npm run zapier:push'));
+        assert.ok(workflow.indexOf('git push --atomic') > workflow.indexOf(upload));
     });
 
     it('never puts an input into a script', () => {

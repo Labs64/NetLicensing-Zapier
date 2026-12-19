@@ -42,7 +42,9 @@ requests or responses changed. More detail is in `.claude/skills/`.
   published CommonJS entry is missing, so `require` fails.
 - Zapier runs Node 22 (`.nvmrc`).
 - `zapier-platform-cli` is not a dependency (its tree has audit findings); the
-  npm scripts run a pinned version with `npx`.
+  npm scripts run a pinned version with `npx`. The release workflow installs the
+  version of `zapier-platform-core`, without install scripts, before the deploy
+  key is set.
 - `overrides` in `package.json` lifts the `semver` that `zapier-platform-core`
   pins to a patched one (GHSA-rfgr-cjwv-66j6). Remove it once core depends on
   7.8.6 or later.
@@ -149,7 +151,15 @@ Seen on the demo account or in the client, December 2026.
 - An empty `active` is stored as `false`: never send one.
 - Lists are sorted by number unless asked otherwise, so a new entity can be on
   any page. A page holds at most 100.
-- `filter=email=...` on licensees is ignored.
+- Only paging and sorting are documented filters. NetLicensing ignores many
+  others, such as `email`, `name` and `number`, and returns everything: custom
+  filters are compared in the app.
+- A dry run still creates an unknown licensee, with its automatic licenses, when
+  `productNumber` allows it.
+- A MultiFeature module is `valid` even when none of its features is.
+- A payment method comes with the secrets of the payment provider, such as
+  `stripe.accessToken`: return only the declared fields.
+- `warningLevelSummary` of a licensee lists every module by level.
 - No `LICENSEE_CREATED` call arrived for licensees created through the API.
 - `LICENSE_CREATED` does not name the license if its template has no price.
 - A transfer deletes the source licensee. The wiki does not say so.

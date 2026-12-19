@@ -58,9 +58,21 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - run: npm ci --ignore-scripts
-      - run: npm run zapier:push
+
+      # Installed before the deploy key is there, outside the project, without
+      # install scripts and without anything published in the last week
+      - name: Install the Zapier CLI
+        run: |
+          core=$(node -p "require('./package.json').dependencies['zapier-platform-core']")
+          npm install --prefix "$RUNNER_TEMP/zapier-cli" --ignore-scripts --no-audit --no-fund \
+            --before="$(date -u -d '7 days ago' +%F)" "zapier-platform-cli@$core"
+
+      - name: Upload to Zapier
+        run: '"$RUNNER_TEMP/zapier-cli/node_modules/.bin/zapier-platform" push'
         env:
           ZAPIER_DEPLOY_KEY: ${{ secrets.ZAPIER_DEPLOY_KEY }}
+          # The upload installs the dependencies of the app again
+          npm_config_ignore_scripts: 'true'
 
   # A separate job, so that the one with write access does not hold the deploy key.
   # It runs only after the upload, so a failed upload leaves no commit or tag.

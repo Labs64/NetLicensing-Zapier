@@ -32,7 +32,7 @@ module.exports = {
             // Zapier blocks promotion if the type differs from the published version.
             type: 'string',
             required: true,
-            helpText: 'Create an API Key in the [NetLicensing Console](https://ui.netlicensing.io/#/settings). The triggers and the steps for tokens and payment methods need the admin role. [About API Key roles](https://netlicensing.io/wiki/security).',
+            helpText: 'Create an API Key in the [NetLicensing Console](https://ui.netlicensing.io/#/settings). The triggers, and the steps for notifications, payment methods, finding or deleting tokens and changing transactions, need the admin role. [About API Key roles](https://netlicensing.io/wiki/security).',
         },
     ],
 };

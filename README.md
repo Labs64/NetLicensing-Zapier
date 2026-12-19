@@ -35,10 +35,10 @@ Zapier asks for a NetLicensing **API Key**. Create one in the [NetLicensing Cons
 | Role | For |
 |---|---|
 | `ROLE_APIKEY_LICENSEE` | Validate Licensee, Transfer Licenses and shop tokens |
-| `ROLE_APIKEY_ANALYTICS` | also reading |
+| `ROLE_APIKEY_ANALYTICS` | also reading, except tokens, notifications and payment methods, and Send Order Confirmation |
 | `ROLE_APIKEY_OPERATION` | also changing licensees and licenses, and Obtain Bundle |
 | `ROLE_APIKEY_MAINTENANCE` | also changing products, modules, templates and bundles |
-| `ROLE_APIKEY_ADMIN` | everything, including transactions, other tokens, payment methods and the triggers |
+| `ROLE_APIKEY_ADMIN` | everything, including changing transactions, finding and deleting tokens, API Key tokens, notifications, payment methods and the triggers |
 
 ## Triggers
 
@@ -53,7 +53,7 @@ All triggers are webhooks: NetLicensing calls Zapier when something happens.
 
 Turning a Zap on registers a [notification](https://netlicensing.io/wiki/notifications) in your NetLicensing account, and turning it off removes it. The API Key needs `ROLE_APIKEY_ADMIN`, and your plan limits the number of notifications.
 
-Each event costs one API call: the entity is read from NetLicensing rather than taken from the message. **Warning Level Changed** also returns the affected modules from the message.
+Each event costs one API call: the entity is read from NetLicensing rather than taken from the message. **Warning Level Changed** also returns the modules the message names, each with the level the licensee has for it now.
 
 Limits of NetLicensing's events:
 
@@ -86,11 +86,13 @@ These cover the operations of the [REST API](https://netlicensing.io/wiki/restfu
 
 ### Lists
 
-A search that returns several entries gives Zapier one record: `count`, and `results` with a line per entry. It returns up to **Limit** entries (100 by default, at most 10,000), one API call per 100. **Custom Filters** are passed to NetLicensing as they are. NetLicensing may ignore a filter it does not know, so check the results.
+A search that returns several entries gives Zapier one record: `count`, and `results` with a line per entry. It returns up to **Limit** entries (100 by default, at most 1,000), one API call per 100.
+
+**Custom Filters** keep the entries whose property has exactly that value, for example `name` or `active`. NetLicensing ignores many such filters, so the app compares the entries itself: a search may read your whole list, and stops with an error above 10,000 entries.
 
 ### Licensees and licenses
 
-A search by email reads your whole licensee list, one API call per 100. If you know the number, use it. Set **Product Number** if you sell several products: otherwise a licensee of any product can match. With more than 10,000 licensees the search by email stops with an error.
+A search by email reads your whole licensee list, one API call per 100, and compares the `email` and `eMail` properties. If you know the number, use it. Set **Product Number** if you sell several products: otherwise a licensee of any product can match. With more than 10,000 licensees the search by email stops with an error.
 
 Which license fields NetLicensing requires depends on the [license template](https://netlicensing.io/wiki/licensing-models). A license gets its price and currency from the template; the **Price** and **Currency** fields of earlier versions are not used.
 
@@ -102,14 +104,17 @@ To make **Create License** safe to repeat, set **Number** to an ID from your sou
 
 **Validate Licensee** returns each product module with its result. **Module Parameters** takes what some licensing models need: a session for Floating, a node secret for Node-Locked, a quantity for Pay-per-Use.
 
-A validation can change data: depending on the licensing model it starts a trial, takes a floating session or uses up quota. Turn on **Dry Run** to check without saving anything.
+**Any Module Valid** and **All Modules Valid** count a Multi-Feature module only if at least one of its features is licensed, although NetLicensing calls such a module valid without any.
+
+A validation can change data: depending on the licensing model it starts a trial, takes a floating session or uses up quota. **Dry Run** turns this off. It does not stop NetLicensing from creating an unknown licensee, with its automatic licenses, if you set **Product Number** and the product allows it: leave that empty to save nothing.
 
 ### Before you use these
 
 - A Yes or No field also takes `true`, `false`, `yes`, `no`, `1` or `0` from a previous step. Any other value stops the action, because NetLicensing would store it as No.
 - **Delete** cannot be undone. **Force Cascade** also deletes everything that depends on the entry.
 - Transactions cannot be deleted.
-- The number of an API Key token is the key itself. **Create Token**, **Find Token** and **Find Tokens** return it, and Zapier keeps it in the Zap history.
+- The number of an API Key token is the key itself. **Create Token** and **Find Token** return it, and Zapier keeps it in the Zap history. **Find Tokens** shows only its last four characters: to delete such a token, pick it in the list of **Delete Token**.
+- A payment method returns its number, whether it is active and the PayPal subject. Its other properties, among them the keys of your payment provider, are left out.
 - NetLicensing needs a `skudef` custom property on a product module with the Pricing Table model.
 - **Update** changes only the fields you fill in. To clear a custom property, give it an empty value.
 
