@@ -160,6 +160,10 @@ Seen on the demo account or in the client, December 2026.
 - A payment method comes with the secrets of the payment provider, such as
   `stripe.accessToken`: return only the declared fields.
 - `warningLevelSummary` of a licensee lists every module by level.
+- Zapier's HTTP log censors by key name, so it would keep the values of
+  `stripe.accessToken` and other keys that come as name and value pairs. Keep
+  `skipHttpPatch` on, and do not send NetLicensing requests with `z.request`,
+  which is logged regardless.
 - No `LICENSEE_CREATED` call arrived for licensees created through the API.
 - `LICENSE_CREATED` does not name the license if its template has no price.
 - A transfer deletes the source licensee. The wiki does not say so.

@@ -113,7 +113,7 @@ Versions stay on `0.x`: Zapier migrates users only within one major version.
 
    ```sh
    npx zapier-platform-cli@19.4.0 migrate "$OLD" "$VERSION" 10
-   npx zapier-platform-cli@19.4.0 logs --type=http
+   npx zapier-platform-cli@19.4.0 logs --type=bundle --status=error
    npx zapier-platform-cli@19.4.0 migrate "$OLD" "$VERSION" 100
    ```
 
