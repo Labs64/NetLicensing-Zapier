@@ -40,6 +40,9 @@ requests or responses changed. More detail is in `.claude/skills/`.
 - Zapier runs Node 22 (`.nvmrc`).
 - `zapier-platform-cli` is not a dependency (its tree has audit findings); the
   npm scripts run a pinned version with `npx`.
+- `overrides` in `package.json` lifts the `semver` that `zapier-platform-core`
+  pins to a patched one (GHSA-rfgr-cjwv-66j6). Remove it once core depends on
+  7.8.6 or later.
 - New behaviour and bug fixes start with a failing test. `npm test` fails below
   100% of the lines, functions and branches.
 - The release workflow sets the version: do not change it in a pull request.
