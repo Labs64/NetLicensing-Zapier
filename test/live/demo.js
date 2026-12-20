@@ -181,6 +181,9 @@ describe(`live account, run ${run}`, () => {
         } finally {
             if (data) await appTester(operation.performUnsubscribe, { authData, subscribeData: data });
             await ask(`/token/${uuid}`, 'DELETE');
+            // A second license of this type on the same customer would make the
+            // validation of the later tests fail with "Duplicate license of type".
+            await client.LicenseService.delete(admin, id('W')).catch(() => {});
         }
     });
 

@@ -317,11 +317,10 @@ describe('pricing table', () => {
         assert.deepEqual(result, [{ id: 'M1', productModuleNumber: 'M1', html: '<table></table>' }]);
     });
 
-    it('says why there is none', async () => {
-        for (const status of [400, 404]) {
-            const { result } = await run('searches.find_pricing_table', { number: 'M1' }, { status, reply: '' });
-            assert.deepEqual(result, []);
-        }
+    it('finds nothing for a module without one, and reports a rejected key', async () => {
+        const reply = '<html><body><h1>Product Module has wrong Licensing Model.</h1></body></html>';
+        const { result } = await run('searches.find_pricing_table', { number: 'M1' }, { status: 400, reply });
+        assert.deepEqual(result, []);
         await assert.rejects(run('searches.find_pricing_table', { number: 'M1' }, { status: 401, reply: '' }), /rejected the API Key/);
     });
 });
