@@ -34,11 +34,13 @@ Zapier asks for a NetLicensing **API Key**. Create one in the [NetLicensing Cons
 
 | Role | For |
 |---|---|
-| `ROLE_APIKEY_LICENSEE` | Validate Licensee, Transfer Licenses and shop tokens |
+| `ROLE_APIKEY_LICENSEE` | Validate Licensee, Transfer Licenses, Shop and Action tokens, finding products, licensees and licenses |
 | `ROLE_APIKEY_ANALYTICS` | also Send Order Confirmation, and reading everything but tokens, notifications and payment methods |
 | `ROLE_APIKEY_OPERATION` | also changing licensees and licenses, and Obtain Bundle |
 | `ROLE_APIKEY_MAINTENANCE` | also changing products, modules, templates and bundles |
 | `ROLE_APIKEY_ADMIN` | everything, including changing transactions, finding and deleting tokens, creating API Key tokens, notifications, payment methods and the triggers |
+
+The dropdowns list records, so the key needs a role that may list them. With a smaller role, type the number.
 
 ## Triggers
 

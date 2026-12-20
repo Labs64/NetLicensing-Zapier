@@ -3,6 +3,9 @@ const utility = require('../lib/utility');
 const steps = require('../lib/steps');
 const { assertSafeNumber, call, listPage, withLabel } = require('../lib/netlicensing');
 
+// The answers, in an HTML page, for a module that has no pricing table.
+const NO_TABLE = /product module does not exist|wrong Licensing Model/i;
+
 const findPricingTable = steps.step(
     'find_pricing_table',
     'Pricing Table',
@@ -17,9 +20,8 @@ const findPricingTable = steps.step(
             const html = await api.html('licensingmodel/PricingTable/render', { productModuleNumber: number });
             return [{ id: number, productModuleNumber: number, html }];
         } catch (error) {
-            // The body of this answer is not JSON, so say what it usually means.
             // No such module, or one with another model: the search finds nothing.
-            if (![400, 404].includes(error.response?.status)) throw error;
+            if (error.response?.status !== 400 || !NO_TABLE.test(error.response.data)) throw error;
             return [];
         }
     },

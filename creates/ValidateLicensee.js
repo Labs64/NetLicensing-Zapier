@@ -14,7 +14,7 @@ const fields = [
         key: 'licenseeName', label: 'Licensee Name', type: 'string', helpText: 'Name of a licensee that this call creates.',
     },
     {
-        key: 'forOfflineUse', label: 'For Offline Use', type: 'boolean', helpText: 'Asks for a result that your software can keep and check offline.',
+        key: 'forOfflineUse', label: 'For Offline Use', type: 'boolean', helpText: 'Asks for a result for offline use. NetLicensing signs only XML answers, so this one has no signature to verify.',
     },
 ];
 
@@ -51,7 +51,8 @@ const moduleParams = (rows = []) => Object.fromEntries(
         .filter((row) => Object.keys(row).length > 0)
         .flatMap((row, index) => {
             if (!row.productModuleNumber) throw new InputError('Enter a Module Number for each row of Module Parameters.');
-            if (row.usedQuantity && row.reserveQuantity) {
+            // Blank values are gone by now, and 0 is a quantity.
+            if ('usedQuantity' in row && 'reserveQuantity' in row) {
                 throw new InputError(`Module "${row.productModuleNumber}": fill in Used Quantity or Reserve Quantity, not both.`);
             }
             return Object.entries(row).map(([key, value]) => [`${key}${index}`, value]);
@@ -95,7 +96,7 @@ module.exports = {
             },
             ...fields,
             moduleParameters,
-            { ...customProperties, helpText: 'Stored on the licensee if this call creates it.' },
+            { ...customProperties, helpText: 'NetLicensing stores these as properties of the licensee.' },
         ],
         perform,
         sample: {
