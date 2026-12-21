@@ -50,7 +50,7 @@ const findReport = steps.step(
             const values = looseProperties(property);
             if (name === 'Properties') properties = values;
             // Its points, as the JSON text NetLicensing sends.
-            else series.push({ name: name || 'data', data: property.find((entry) => entry.name === 'data')?.value });
+            else series.push({ name: name || 'data', data: (property || []).find((entry) => entry.name === 'data')?.value });
         }
         return [{
             id: reportName, report: reportName, properties, series,

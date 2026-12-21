@@ -275,6 +275,12 @@ describe('results', () => {
         assert.deepEqual((await run('searches.find_report', { reportName: 'requests-day' }, { reply: page([]) })).result, []);
     });
 
+    it('read a list of a chart that has no properties as a series without data', async () => {
+        const chart = { type: 'Chart', property: [], list: [{ name: 'Requests', list: [] }] };
+        const [report] = (await run('searches.find_report', { reportName: 'requests-day' }, { reply: page([chart]) })).result;
+        assert.deepEqual(report.series, [{ name: 'Requests', data: undefined }]);
+    });
+
     it('say what was deleted', async () => {
         const { result } = await run('creates.delete_bundle', { number: 'B1' }, { status: 204 });
         assert.deepEqual(result, { id: 'B1', number: 'B1', deleted: true });
@@ -354,6 +360,18 @@ describe('dropdowns', () => {
         const key = '00367dc5-fa88-4194-8aee-118bc7465e58';
         const { result } = await dropdown('token_list', 'Token', { number: key, tokenType: 'APIKEY', apiKeyRole: 'ROLE_APIKEY_ADMIN' });
         assert.deepEqual(result, []);
+    });
+});
+
+describe('the email of a licensee', () => {
+    it('is stored without the spaces around it, whether it is created or updated', async () => {
+        for (const [step, inputData] of [
+            ['creates.create_licensee', { productNumber: 'P1', email: ' a@b.example ' }],
+            ['creates.update_licensee', { number: 'C1', email: ' a@b.example ' }],
+        ]) {
+            const { sent } = await run(step, inputData, { reply: page([item('Licensee')]) });
+            assert.equal(sent[0].form.email, 'a@b.example', step);
+        }
     });
 });
 

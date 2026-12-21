@@ -28,6 +28,8 @@ describe('the version of a release', () => {
         ['a new major', '1.0.0', '', /0\.x/],
         ['an older number', '0.9.9', '', /older than 0\.10\.1/],
         ['anything else', 'major', '', /patch, minor or a version/],
+        ['a name every object has', 'constructor', '', /patch, minor or a version/],
+        ['another name every object has', 'toString', '', /patch, minor or a version/],
     ];
     for (const [what, wanted, tag, message] of refused) {
         it(`refuses ${what}`, () => {

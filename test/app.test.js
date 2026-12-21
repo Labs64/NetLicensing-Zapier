@@ -1085,6 +1085,15 @@ describe('a quantity of zero', () => {
 describe('help texts', () => {
     const helpOf = (fields, key) => fields.find((field) => field.key === key).helpText;
 
+    it('says how the Find All steps compare their match', () => {
+        for (const key of ['find_countries', 'find_currencies', 'find_license_types', 'find_licensing_models']) {
+            const help = helpOf(App.searches[key].operation.inputFields, 'match');
+            assert.match(help, /code or name/, key);
+            assert.match(help, /ignoring case/, key);
+            assert.doesNotMatch(help, /exactly/, key);
+        }
+    });
+
     it('names every step of the authentication that needs the admin role', () => {
         assert.match(helpOf(App.authentication.fields, 'apiKey'), /creating API Key tokens/);
     });
