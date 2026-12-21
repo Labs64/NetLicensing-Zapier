@@ -337,7 +337,6 @@ describe('dropdowns', () => {
     for (const [key, path, type] of [
         ['product_module_list', 'productmodule', 'ProductModule'],
         ['bundle_list', 'bundle', 'Bundle'],
-        ['token_list', 'token', 'Token'],
         ['transaction_list', 'transaction', 'Transaction'],
         ['notification_list', 'notification', 'Notification'],
         ['payment_method_list', 'paymentmethod', 'PaymentMethod'],
@@ -354,6 +353,22 @@ describe('dropdowns', () => {
     it('lists the licensing models by name', async () => {
         const { result } = await dropdown('licensing_model_list', 'LicensingModelProperties', { name: 'Rental' });
         assert.deepEqual(result, [{ id: 'Rental', name: 'Rental', label: 'Rental' }]);
+    });
+
+    it('asks for the tokens of each type but API Key, so that keys cannot fill a page', async () => {
+        const asked = [];
+        const api = nock('https://go.netlicensing.io');
+        const answers = { SHOP: ['S-B', 'S-A'], ACTION: [], DEFAULT: ['D-1'] };
+        // nock 15 passes a Request to the reply function.
+        api.get('/core/v2/rest/token').query(true).times(3).reply((request) => {
+            const filter = new URL(request.url).searchParams.get('filter');
+            asked.push(filter);
+            const type = /tokenType=(\w+)/.exec(filter)?.[1];
+            return [200, page((answers[type] || []).map((number) => item('Token', { number, tokenType: type })))];
+        });
+        const result = await appTester(App.triggers.token_list.operation.perform, { authData, inputData: {}, meta: { page: 0 } });
+        assert.deepEqual(asked.sort(), ['tokenType=ACTION;page=0;items=100', 'tokenType=DEFAULT;page=0;items=100', 'tokenType=SHOP;page=0;items=100']);
+        assert.deepEqual(result.map((record) => record.id), ['D-1', 'S-A', 'S-B']);
     });
 
     it('leaves API Key tokens out of the token list, because their number is the key', async () => {
