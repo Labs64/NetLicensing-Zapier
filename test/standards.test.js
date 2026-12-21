@@ -65,6 +65,14 @@ describe('fields', () => {
         }
     });
 
+    it('tells where a search by number fails without it, if the field is not marked required', () => {
+        // Find Licensee can search by email instead. Find Product was released with an optional number.
+        for (const [key, { operation }] of Object.entries(App.searches).filter(([key]) => key !== 'find_licensee')) {
+            const number = operation.inputFields.find((field) => field.key === 'number');
+            if (number && !number.required) assert.match(number.helpText, /Enter the number/, key);
+        }
+    });
+
     it('offers a list for the numbers that an action needs (D004, D005)', () => {
         const actions = Object.values(App.creates).flatMap(({ key, operation }) => operation.inputFields.map((f) => ({ ...f, of: key })));
         const references = actions.filter((f) => /number$/i.test(f.key) && f.required);

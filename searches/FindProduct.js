@@ -11,7 +11,12 @@ module.exports = {
     display: { label: 'Find Product', description: 'Finds a product by its number.' },
     operation: {
         inputFields: [{
-            key: 'number', label: 'Product Number', type: 'string', dynamic: 'new_product.number.label',
+            key: 'number',
+            label: 'Product Number',
+            type: 'string',
+            // Not marked required: that would change the field of a released version (C006).
+            helpText: 'Enter the number: the step stops with an error if it is empty.',
+            dynamic: 'new_product.number.label',
         }],
         perform,
         sample: product.sample,

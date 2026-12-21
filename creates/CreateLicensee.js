@@ -12,7 +12,8 @@ const inputFields = [
 
 const perform = (z, bundle) => call(z, bundle, async (api) => {
     const input = pick(bundle.inputData, inputFields);
-    const body = { ...customOf(bundle.inputData), ...input, ...(input.email ? { email: input.email.trim() } : {}) };
+    const body = { ...customOf(bundle.inputData), ...input };
+    licensee.tidy(body);
     return recordsOf(licensee, await api.send('post', licensee.path, body))[0];
 });
 

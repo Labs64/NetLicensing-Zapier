@@ -10,7 +10,8 @@ const fail = (message) => {
     process.exit(1);
 };
 
-const next = bumps[wanted]?.join('.') || wanted;
+// `wanted` is typed by a person: a name such as "constructor" is not a bump.
+const next = Object.hasOwn(bumps, wanted) ? bumps[wanted].join('.') : wanted;
 if (!/^\d+\.\d+\.\d+$/.test(next)) fail(`Enter patch, minor or a version, not "${wanted}".`);
 // Zapier moves users only within one major version.
 if (parse(next)[0] !== 0) fail(`${next} is not a 0.x version.`);
