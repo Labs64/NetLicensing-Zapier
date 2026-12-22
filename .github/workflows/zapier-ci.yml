@@ -2,11 +2,11 @@ name: Zapier - CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths-ignore:
       - '**.md'
   pull_request:
-    branches: [master]
+    branches: [main]
   schedule:
     - cron: '17 4 * * 1' # the live run also catches changes on the service
   workflow_call:

@@ -4,7 +4,7 @@
 
 Official [Zapier](https://zapier.com) integration for [Labs64 NetLicensing](https://netlicensing.io), a Licensing as a Service platform for software vendors.
 
-[![CI](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/zapier-ci.yml/badge.svg?branch=master)](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/zapier-ci.yml)
+[![CI](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/zapier-ci.yml/badge.svg?branch=main)](https://github.com/Labs64/NetLicensing-Zapier/actions/workflows/zapier-ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Zapier](https://img.shields.io/badge/Zapier-NetLicensing-FF4F00?logo=zapier&logoColor=white)](https://zapier.com/apps/netlicensing/integrations)
 [![Wiki](https://img.shields.io/badge/Documentation-Wiki-AB6543.svg)](https://netlicensing.io/wiki/zapier)
