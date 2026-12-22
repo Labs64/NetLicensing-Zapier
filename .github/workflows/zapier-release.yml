@@ -24,12 +24,13 @@ concurrency:
 
 jobs:
   test:
+    if: github.ref == 'refs/heads/master'
     uses: ./.github/workflows/zapier-ci.yml
 
   push:
     needs: test
-    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: zapier
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -67,6 +68,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/zapier-cli" --ignore-scripts --no-audit --no-fund \
             --before="$(date -u -d '7 days ago' +%F)" "zapier-platform-cli@$core"
 
+      # A rejected push after the upload would leave a Zapier version without commit or tag
+      - name: Check that master did not move
+        run: |
+          git fetch origin master
+          git merge-base --is-ancestor origin/master HEAD ||
+            { echo "master moved since this run started: start the release again"; exit 1; }
+
       - name: Upload to Zapier
         run: '"$RUNNER_TEMP/zapier-cli/node_modules/.bin/zapier-platform" push'
         env:
@@ -79,6 +87,7 @@ jobs:
   github-release:
     needs: push
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     env:

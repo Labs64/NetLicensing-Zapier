@@ -72,7 +72,7 @@ const OPERATIONS = [
     ['productModule', 'list', 'searches.find_product_modules', { productNumber: 'P1' }, 'GET', 'productmodule', paged('productNumber=P1'), 'ProductModule'],
     ['productModule', 'update', 'creates.update_product_module', { number: 'M1', yellowThreshold: 5 }, 'POST', 'productmodule/M1', { yellowThreshold: '5' }, 'ProductModule'],
     ['productModule', 'delete', 'creates.delete_product_module', { number: 'M1' }, 'DELETE', 'productmodule/M1', { forceCascade: 'false' }],
-    ['productModule', 'renderPricingTable', 'searches.find_pricing_table', { number: 'M1' }, 'GET', 'licensingmodel/PricingTable/render', { productModuleNumber: 'M1' }, '<table></table>'],
+    ['productModule', 'renderPricingTable', 'searches.find_pricing_table', { number: 'M1' }, 'GET', 'licensingmodel/PricingTable/render', { productModuleNumber: 'M1' }, '<div class="nlic-pricing-table"></div>'],
 
     ['licenseTemplate', 'create', 'creates.create_license_template', { productModuleNumber: 'M1', name: 'T', licenseType: 'FEATURE', price: '0', currency: 'EUR' },
         'POST', 'licensetemplate', { productModuleNumber: 'M1', name: 'T', licenseType: 'FEATURE', price: '0', currency: 'EUR', active: 'true' }, 'LicenseTemplate'],
@@ -125,8 +125,8 @@ const OPERATIONS = [
     ['token', 'list', 'searches.find_tokens', { tokenType: 'SHOP' }, 'GET', 'token', paged('tokenType=SHOP'), 'Token'],
     ['token', 'delete', 'creates.delete_token', { number: 'K1' }, 'DELETE', 'token/K1', {}],
 
-    ['transaction', 'create', 'creates.create_transaction', { status: 'PENDING', source: 'SHOP', grandTotal: '10', currency: 'EUR' },
-        'POST', 'transaction', { status: 'PENDING', source: 'SHOP', grandTotal: '10', currency: 'EUR', active: 'true' }, 'Transaction'],
+    ['transaction', 'create', 'creates.create_transaction', { status: 'CANCELLED', source: 'SHOP', grandTotal: '10', currency: 'EUR' },
+        'POST', 'transaction', { status: 'CANCELLED', source: 'SHOP', grandTotal: '10', currency: 'EUR', active: 'true' }, 'Transaction'],
     ['transaction', 'get', 'searches.find_transaction', { number: 'R1' }, 'GET', 'transaction/R1', {}, 'Transaction'],
     ['transaction', 'list', 'searches.find_transactions', { licenseeNumber: 'C1', shopOnly: 'yes' },
         'GET', 'transaction', paged('licenseeNumber=C1;shopOnly=true'), 'Transaction'],
@@ -318,9 +318,13 @@ describe('numbers from untrusted input', () => {
 
 describe('pricing table', () => {
     it('asks for HTML', async () => {
-        const { sent, result } = await run('searches.find_pricing_table', { number: 'M1' }, answerFor('GET', '<table></table>'));
+        const { sent, result } = await run('searches.find_pricing_table', { number: 'M1' }, answerFor('GET', '<div class="nlic-pricing-table"></div>'));
         assert.equal(sent[0].accept, 'text/html');
-        assert.deepEqual(result, [{ id: 'M1', productModuleNumber: 'M1', html: '<table></table>' }]);
+        assert.deepEqual(result, [{ id: 'M1', productModuleNumber: 'M1', html: '<div class="nlic-pricing-table"></div>' }]);
+    });
+
+    it('refuses a page that is not the table', async () => {
+        await assert.rejects(run('searches.find_pricing_table', { number: 'M1' }, answerFor('GET', '<html>Sign in</html>')), /not a pricing table/);
     });
 
     it('finds nothing for a module without one, and reports a rejected key', async () => {

@@ -1,7 +1,9 @@
 const productModule = require('../lib/productModule');
 const utility = require('../lib/utility');
 const steps = require('../lib/steps');
-const { assertSafeNumber, call, listPage, withLabel } = require('../lib/netlicensing');
+const {
+    InputError, assertSafeNumber, call, listPage, withLabel,
+} = require('../lib/netlicensing');
 
 // The answers, in an HTML page, for a module that has no pricing table.
 const NO_TABLE = /product module does not exist|wrong Licensing Model/i;
@@ -11,13 +13,15 @@ const findPricingTable = steps.step(
     'Pricing Table',
     'Find Pricing Table',
     'Finds the HTML pricing table of a product module with the Pricing Table model.',
-    steps.operation(productModule, [steps.numberField(productModule)], undefined, { id: 'M-EXAMPLE', productModuleNumber: 'M-EXAMPLE', html: '<table></table>' }, [
+    steps.operation(productModule, [steps.numberField(productModule)], undefined, { id: 'M-EXAMPLE', productModuleNumber: 'M-EXAMPLE', html: '<div class="nlic-pricing-table"></div>' }, [
         steps.idField, { key: 'productModuleNumber', label: 'Module Number' }, { key: 'html', label: 'HTML' },
     ]),
     async (api, { number }) => {
         assertSafeNumber(number, 'Product Module Number');
         try {
             const html = await api.html('licensingmodel/PricingTable/render', { productModuleNumber: number });
+            // The container of the table, see https://netlicensing.io/wiki/pricing-table
+            if (!html.includes('nlic-pricing-table')) throw new InputError('The answer is not a pricing table of NetLicensing.', 'NoPricingTable');
             return [{ id: number, productModuleNumber: number, html }];
         } catch (error) {
             // No such module, or one with another model: the search finds nothing.
