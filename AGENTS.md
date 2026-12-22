@@ -92,9 +92,6 @@ stale. Each Zapier page also exists as Markdown (add `.md`), and
 | API Key roles | [Security](https://netlicensing.io/wiki/security) |
 | Client library | [NetLicensingClient-javascript](https://github.com/Labs64/NetLicensingClient-javascript) |
 
-The related [n8n node](https://github.com/Labs64/n8n-nodes-netlicensing) is the
-reference for NetLicensing behaviour and wording.
-
 If the NetLicensing sources disagree with each other or with the service, check
 against the demo account and report the difference; do not guess.
 

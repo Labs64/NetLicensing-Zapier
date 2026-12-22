@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A malicious release is usually found within days. Security updates do not wait
+    cooldown:
+      default-days: 7
     ignore:
       # Each major of the core needs a manual upgrade and a new integration version.
       - dependency-name: zapier-platform-core
@@ -12,3 +15,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A malicious release is usually found within days. Security updates do not wait
+    cooldown:
+      default-days: 7
