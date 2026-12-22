@@ -58,9 +58,9 @@ Versions stay on `0.x`: Zapier migrates users only within one major version.
 
 ### Steps
 
-1. Merge to `master`. Do not change the version in `package.json`: the workflow
+1. Merge to `main`. Do not change the version in `package.json`: the workflow
    does.
-2. Run the **Zapier - Release** workflow on `master` with `patch`, `minor` or a
+2. Run the **Zapier - Release** workflow on `main` with `patch`, `minor` or a
    version. It refuses a number that already has a tag, uploads to Zapier, then
    commits the version, tags it and creates a GitHub pre-release. Nothing changes
    for users.

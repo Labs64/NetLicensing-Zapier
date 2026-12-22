@@ -1,6 +1,6 @@
 # Uploads a version to Zapier, then commits it, tags it and creates the GitHub
 # pre-release. It does not promote the version or move any user: see
-# CONTRIBUTING.md. Start it by hand on master.
+# CONTRIBUTING.md. Start it by hand on main.
 # Needs the secret ZAPIER_DEPLOY_KEY in the environment "zapier".
 name: Zapier - Release
 
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   test:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/zapier-ci.yml
 
   push:
@@ -69,11 +69,11 @@ jobs:
             --before="$(date -u -d '7 days ago' +%F)" "zapier-platform-cli@$core"
 
       # A rejected push after the upload would leave a Zapier version without commit or tag
-      - name: Check that master did not move
+      - name: Check that main did not move
         run: |
-          git fetch origin master
-          git merge-base --is-ancestor origin/master HEAD ||
-            { echo "master moved since this run started: start the release again"; exit 1; }
+          git fetch origin main
+          git merge-base --is-ancestor origin/main HEAD ||
+            { echo "main moved since this run started: start the release again"; exit 1; }
 
       - name: Upload to Zapier
         run: '"$RUNNER_TEMP/zapier-cli/node_modules/.bin/zapier-platform" push'
@@ -109,7 +109,7 @@ jobs:
           git add package.json package-lock.json
           git diff --cached --quiet || git commit -m "Release $VERSION"
           git tag "$VERSION"
-          git push --atomic origin HEAD:master "$VERSION"
+          git push --atomic origin HEAD:main "$VERSION"
 
       # A pre-release until the version is promoted on Zapier
       - name: Create the GitHub pre-release
