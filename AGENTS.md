@@ -36,7 +36,7 @@ requests or responses changed. More detail is in `.claude/skills/`.
 - Trigger, search and create keys, and input and output fields, are stored in
   users' Zaps. Never rename or remove them: hide the old one and add a new one.
 - A search-or-create key equals its search key.
-- Zapier migrates users only within one major version. Stay on `0.x` unless
+- Zapier migrates users only within one major version. Start a new major only if
   users are meant to update their Zaps by hand.
 - HTTP goes through `netlicensing-client`. Load it with `await import()`: its
   published CommonJS entry is missing, so `require` fails.
