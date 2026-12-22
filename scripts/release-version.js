@@ -13,8 +13,9 @@ const fail = (message) => {
 // `wanted` is typed by a person: a name such as "constructor" is not a bump.
 const next = Object.hasOwn(bumps, wanted) ? bumps[wanted].join('.') : wanted;
 if (!/^\d+\.\d+\.\d+$/.test(next)) fail(`Enter patch, minor or a version, not "${wanted}".`);
-// Zapier moves users only within one major version.
-if (parse(next)[0] !== 0) fail(`${next} is not a 0.x version.`);
+// Zapier moves users only within one major version, so a new one is never a bump: it has to be typed.
+const newMajor = `${major + 1}.0.0`;
+if (parse(next)[0] > major && next !== newMajor) fail(`${next} cannot be released: the next major is ${newMajor}.`);
 if (tags.includes(next)) fail(`${next} is already released.`);
 if (next.localeCompare(current, 'en', { numeric: true }) < 0) fail(`${next} is older than ${current}.`);
 console.log(next);
