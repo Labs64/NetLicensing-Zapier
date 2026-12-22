@@ -55,7 +55,7 @@ How the code is organised and what must not change is in [AGENTS.md](AGENTS.md).
 | removed or renamed key, new required field | hide the old one and add a new key |
 
 Zapier [migrates users only within one major version](https://docs.zapier.com/integrations/manage/versions).
-A new major, typed as `1.0.0`, reaches new Zaps only: users of the old one update
+A new major, such as `1.0.0`, reaches new Zaps only: users of the old one update
 their Zaps by hand. Skip `migrate` in steps 4 and 5 for its first release.
 
 ### Steps
