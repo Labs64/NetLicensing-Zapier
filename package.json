@@ -58,7 +58,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.9.1",
-    "globals": "^17.0.0",
+    "globals": "^17.15.1",
     "nock": "^15.0.7"
   },
   "overrides": {
